@@ -1,0 +1,15 @@
+{
+ "brutedp_agree": true,
+ "identities": {
+  "tested": 140,
+  "all_ok": true
+ },
+ "equality_family": {
+  "all_zero_slack": true,
+  "families": [
+   "clique-union",
+   "matching",
+   "isolated-vertices"
+  ]
+ }
+}

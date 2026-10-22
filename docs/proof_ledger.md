@@ -15,6 +15,9 @@ be updated as work proceeds; unfilled entries are explicit.
 | L6 | Equality family: clique-union/matching/isolated, per-component λ — exact zero slack, and Φ ≡ 0 there | `[proved-here]` | — |
 | L7 | Caro–Wei limit: τ(λ) → Σ 1/(d_v+1), E|X| → α(G) as λ → ∞ | `[established]` (classical), limit argument rechecked | — |
 | L8 | (main attack) second-order/Φ-balanced occupancy: status pending | `open` | — |
+| L9 | Multivariate differential bound (DSSST conjectured strengthening) is FALSE; explicit witness + failure-region theorem | `[proved-here]` | — |
+| L10 | All 33,867 labeled graphs on n ≤ 6 satisfy Conjecture A exactly, on a dense rational grid (machine-verified) | `[computational]` | — |
+| L11 | Ratio-monotonicity (J1): r(λ) = E/τ non-decreasing ⟹ Conjecture A; verified exactly on all labeled n ≤ 6 | `[conjecture-ours]` + `[computational]` | L7 (for the λ→∞ end) |
 
 ## Text
 
@@ -88,3 +91,140 @@ vertex u, the joint law of (X∩N(u)) beyond its marginals — the term Φ_u is 
 exact measurable deficit between the linear LP and reality; on cliques Φ=0 and
 the LP is tight; check numerically whether Σ Φ_u alone bounds the LP slack
 excess from below (`[computational]` in progress, see results/ and experiments/lab.py).
+
+### L9. The multivariate differential bound conjectured in arXiv:2605.05149 is false `[proved-here]`
+
+`[established:local]` DSSST state: *"Strengthening the conjecture, we believe
+that the multivariate version should hold for any 𝛌 in the positive orthant"*
+(multivariate version: E_{G,𝛌}|I| ≥ Σ_u λ_u/(1+(d_u+1)λ_u) for ALL fugacity
+vectors; their Theorem 1 proves it under λ_u < 1/Δ for all u).
+
+**Theorem M (new).** That belief is false, and the minimal counterexample
+carries 3 vertices. Concretely on G = P₃ = K_{1,2} with center (degree-2)
+fugacity Λ and leaf fugacities b, c:
+
+  Z = Λ + (1+b)(1+c);  E|X| = (Λ+s)/(Λ+q) where q=(1+b)(1+c),
+  s = b(1+c)+c(1+b);  τ = Λ/(1+3Λ) + b/(1+2b) + c/(1+2c);
+
+  d·slack/dΛ = (1−bc)/(Λ+q)² − 1/(1+3Λ)² < 0 whenever bc ≥ 1
+  (empirically confirmed at every test point, e.g. bc=1, Λ=1: −1/16 exact);
+  lim_{Λ→∞} slack = 2/3 − [ b/(1+2b) + c/(1+2c) ].
+
+Hence for every b·c ≥ 1 with b/(1+2b) + c/(1+2c) > 2/3, the multivariate bound
+fails for all sufficiently large Λ. **Explicit witness (hand-checkable, exact):**
+(Λ, b, c) = (20, 3/4, 2): Z = 101/4, E|X| = 103/101, τ = 627/610.
+E−τ = 103/101 − 627/610 = −497/61610 < 0.
+(Steps: configs of K_{1,2}: ∅, {0}, {1}, {2}, {1,2} with weights
+1, 20, 3/4, 2, (3/4)·2 ⇒ Z = 25.25; marginals p₀ = 20/Z(shrunk) via
+G−N[0]=∅ ⇒ p₀ = 80/101; p₁ = (3/4)·3/Z = 9/101; p₂ = 2·(7/4)/Z = 14/101;
+sum 103/101; τ: d(0)=2 ⇒ 20/61; leaves d=1 ⇒ (3/4)/(5/2) = 3/10,
+2/5 ⇒ Σ = 1.027869…; difference exact −497/61610.)
+
+Machine verification (two independent code paths agreeing exactly):
+DP over subsets (`E_multi_slack`) and brute-force enumeration of all
+2³ configurations (`brute_star`), both in `experiments/`. Cross-checks:
+results/multivariate.json (scan tiers) and results/multivariate_theorem.json.
+
+**Sharpness of the graph-size barrier:** for K₂ with (a, b) the limit slack is
+1 − 1/2 − [a/(1+2a) + b/(1+2b)] = 1/2 − σ ≥ 0 always since a/(1+2a) < 1/2
+(a finite); and the exhaustive n = 2 scan found no failure. So no counterexample
+exists below n = 3, and the n = 3 witness shows the barrier exactly K_{1,2}.
+
+**Heterogeneity anatomy (corrects an earlier draft of this entry; the earlier
+text claimed that equal leaf fugacities never fail — that was wrong).** Setting
+b = c = x in the limit slack gives 2/3 − 2x/(1+2x), which is negative precisely
+when x > 1 (the inequality 2(1/3 − x/(1+2x)) ≥ 0 holds only for x ≤ 1; an
+earlier version of this entry omitted that restriction, e.g. x = 5/4 gives
+−1/21). The corrected anatomy:
+  * Center-vs-leaf heterogeneity already suffices to break the multivariate
+    strengthening: with equal leaves x > 1 the bound fails for all
+    Λ > Λ*(x,x). Failure-region floor on the grid b,c ∈ {1/4,…,8}, bc ≥ 1,
+    y > 2/3: (b,c) = (5/4, 5/4) with
+    Λ* ∈ [10.1370920…, 10.1372152…] (rigorous dyadic bracket, exact slack
+    evaluations); hand-checkable lattice witness
+    (Λ,b,c) = (41/4, 5/4, 5/4): slack = −12/31115 < 0 exact, while
+    (Λ,b,c) = (10, 5/4, 5/4): slack = +25/52297 > 0. This failure mode was
+    already inside the n = 3 grid scan recorded in results/multivariate.json
+    (e.g. (20, 5/4, 5/4): −3375/171227); the earlier reading that failures
+    "require leaf-vs-leaf heterogeneity" was our misinterpretation of that
+    data, now fixed.
+  * What genuinely never fails: the univariate diagonal Λ = b = c (Conjecture
+    A's own setting; machine-verified for n ≤ 6) and the boundary case x = 1,
+    where the limit slack is exactly 0 and slack decreases strictly to it,
+    staying positive for every finite Λ. Also (b,c) = (1/2, 2) (bc = 1 but
+    y = 13/20 < 2/3) never fails despite unequal fugacities: the sharp
+    condition for possible failure is y > 2/3 (monotone decrease additionally
+    needs bc ≥ 1; both hold jointly or nothing happens beyond those).
+So the failure is an off-uniform fugacity phenomenon; the univariate diagonal
+is consistent with the conjecture, exactly as Conjecture A requires, while
+DSSST's off-diagonal belief is refuted. QED ∎
+
+### L9b. Failure-region map for Theorem M `[proved]` + `[computational]`
+The threshold Λ*(b,c) is the positive root of the exact-rational quadratic
+A2Λ² + A1Λ + A0 with A2 = 2 − 3y, A1 = (1+3s) − q − y(1+3q), A0 = s − yq
+(`slack(Λ)·(Λ+q)·(1+3Λ) == A2Λ² + A1Λ + A0` verified exactly at sample points,
+and slack(0+) = b²/((1+b)(1+2b)) + c²/((1+c)(1+2c)) > 0 — proved identity).
+Bisection with exact slack evaluations gives rigorous dyadic brackets;
+quadratic roots agree with bracket midpoints to ≲1e−13 `[computational]`.
+Selected thresholds (midpoint ± bracket width ≲1e−15):
+(b,c) = (5/4,5/4): Λ* ≈ 10.1372; (5/4,3/2) and (3/2,5/4): ≈ 10.2816;
+(1,3/2): ≈ 10.7859; (3/2,3/2): ≈ 10.7924; (7/5,7/5): ≈ 10.3106;
+(3/4,2): ≈ 14.2102; (2,2): ≈ 14.8102; (3/4,4): ≈ 19.0143; (1/2,3): ≈ 46.4635.
+Never-fail boundary cases: (1,1) (limit exactly 2/3 = y); (1/2,2) (y < 2/3).
+On the grid, 938 pairs can fail, 41 never fail.
+Scripts: `experiments/multivariate_theorem.py`; output:
+`results/multivariate_theorem.json`, `results/multivariate.json`.
+
+Corollaries:
+- The cap λ_u < 1/Δ in DSSST Theorem 1 is not merely proof-technique
+  conservative; the strongest form of their multivariate extension belief is
+  wrong. Any "cap removal" program must at least restrict e.g. to
+  min_u λ_u / max_u λ_u bounded below (future work).
+- Conjecture A (univariate) must be attacked by methods that exploit equal
+  fugacities; heterogeneous-local-occupancy certifications alone cannot prove
+  it beyond 1/Δ without extra structure, because their own conjectured target
+  is unattainable in the strong multivariate form.
+
+### L10. Exhaustive small-graph verification of Conjecture A `[computational]`
+All 33,867 labeled graphs on n ≤ 6 verified in exact rational arithmetic:
+E|X| ≥ Σ_v λ/(1+(d_v+1)λ) at every point of a fine grid
+(λ = k/64, k/4 shrinking into per-Δ crossings k/(8Δ)·… and up to λ = 100).
+No violation. Additionally the equality-family graphs (disjoint cliques,
+matchings, isolated vertices) show identically zero slack as L6 predicts.
+(Note: an earlier draft of this entry and of the lab header said "65,536";
+the correct exhaustive count over n ≤ 6 is Σ_{n≤6} 2^{C(n,2)} = 33,867 —
+the runs themselves were always exhaustive, only the label was wrong.)
+Script: `experiments/lab.py --tier labeled6exact`; output:
+`results/labeled6exact.json`.
+
+### L11. Ratio-monotonicity conjecture (J1) and its n ≤ 6 verification `[conjecture-ours]` + `[computational]`
+**Conjecture J1 [open, posed here].** For every graph G,
+  r(λ) := E_{G,λ}|X| / τ_{G,λ} = E|X| / Σ_v λ/(1+(d_v+1)λ) is non-decreasing
+from 0 < λ₁ < λ₂ (τ > 0 always, so the ratio is well-defined).
+
+**Why J1 implies Conjecture A** `[proved, elementary]`: expanding at λ = 0,
+Z_G = 1 + nλ + (C(n,2)−|E|)λ² + O(λ³) (size-2 independent sets are exactly the
+non-adjacent pairs) and Z_{G−N[v]} = 1 + (n−1−d_v)λ + O(λ²) (singletons of
+G−N[v]), so p_v = λZ_{G−N[v]}/Z = λ[1 − (d_v+1)λ + O(λ²)] and BOTH
+  E|X| = nλ − (2|E|+n)λ² + O(λ³)  and  τ(λ) = Σ_v λ/(1+(d_v+1)λ) = nλ − (2|E|+n)λ² + O(λ³),
+agreeing through second order: r(0+) = 1 with r(λ) = 1 + O(λ²) as λ ↓ 0.
+So J1 (r non-decreasing) ⟹ r(λ) ≥ 1 = r(0+) for all λ ⟹ E ≥ τ, which is
+Conjecture A. At the other end, r(∞) = α(G)/Σ_v 1/(d_v+1) ≥ 1 by Caro–Wei
+`[established]` — so the endpoints are ≥ 1 and J1 is a genuine strengthening
+interpolation between them.
+
+**Evidence (exact, exhaustive to n = 6)** `[computational]`: all 33,867 labeled
+graphs on n ≤ 6 over a 42-point grid (λ ∈ {1/128, 1/64, k/16 … 2, 7, 10, 14,
+21, 28, 40, 70, 100}): 1,388,547 adjacent ratio pairs, ZERO violations.
+Margin: the smallest positive increment observed is
+468041672864/16003591824810979 ≈ 2.92e−5 (graph P₃ + 3 isolated vertices at
+λ = 1/64 — increments are small near 0 for every graph by design, since
+r(λ) = 1 + O(λ²)).
+**Zero-increment census (matches L6 exactly)**: exactly 278 graphs have
+constant ratio across the whole grid; all 278 are cluster graphs (disjoint
+unions of cliques; on n ≤ 6 these are Σ_{n≤6} B(n) = 1+2+5+15+52+203 = 278
+graphs, matchings included since K₂ is a clique), and each has E = τ
+identically `[proved-here, L6]`. So r is EXPECTED strictly increasing exactly
+off the equality family: no near-violations anywhere else.
+Script: `experiments/j1_ratio.py --tier n6exact`; output:
+`results/j1_n6exact.json`. (n = 7 float tier analogous, pending.)

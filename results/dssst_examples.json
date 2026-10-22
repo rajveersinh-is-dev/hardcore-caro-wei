@@ -1,0 +1,10 @@
+{
+ "p3_star": {
+  "E": "203/179",
+  "tau": "497/494",
+  "slack": "11319/88426",
+  "target_matches_dssst": true,
+  "E_matches": true,
+  "upper_analogue_false": true
+ }
+}

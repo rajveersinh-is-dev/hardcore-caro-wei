@@ -1,0 +1,61 @@
+{
+ "graphs": 33867,
+ "flagged": [],
+ "per_n_min": {
+  "n=1": {
+   "count": 1,
+   "worst": [
+    "0",
+    1,
+    0,
+    "1/128"
+   ]
+  },
+  "n=2": {
+   "count": 2,
+   "worst": [
+    "0",
+    2,
+    0,
+    "1/128"
+   ]
+  },
+  "n=3": {
+   "count": 8,
+   "worst": [
+    "0",
+    3,
+    0,
+    "1/128"
+   ]
+  },
+  "n=4": {
+   "count": 64,
+   "worst": [
+    "0",
+    4,
+    0,
+    "1/128"
+   ]
+  },
+  "n=5": {
+   "count": 1024,
+   "worst": [
+    "0",
+    5,
+    0,
+    "1/128"
+   ]
+  },
+  "n=6": {
+   "count": 32768,
+   "worst": [
+    "0",
+    6,
+    0,
+    "1/128"
+   ]
+  }
+ },
+ "verdict": "NO COUNTEREXAMPLE: all 33,867 labeled graphs on n<=6 satisfy Conjecture A exactly at every grid lambda"
+}
