@@ -131,31 +131,126 @@ def adj_from_codes(codes, n=7):
     return adj
 
 
-def run_labeled7float(chunk_size=1 << 16):
+def float_defs_7(codes, lam_floats):
+    """Vectorized float E and tau rows for n=7 for an edge-code array.
+    Same F_ar transform and (descending) Horner as run_labeled7float — keep in sync."""
+    adj = adj_from_codes(codes)
+    cN = adj | (1 << np.arange(7, dtype=np.int64))[None, :]
+    deg = np.array([bin(x).count('1') for x in adj.ravel()], dtype=np.int64).reshape(adj.shape)
+    chunkN = codes.size
+    KE = 8
+    F_ar = np.zeros((1 << 7, chunkN, KE), dtype=np.int64)
+    F_ar[0][:, 0] = 1
+    rows = np.arange(chunkN)
+    for S in range(1, 1 << 7):
+        v_bit = S & (-S)
+        v = v_bit.bit_length() - 1
+        S1 = S ^ v_bit
+        S2 = S & ~cN[:, v]
+        out = F_ar[S1, rows].copy()
+        out[:, 1:] += F_ar[S2, rows][:, :KE - 1]
+        F_ar[S] = out
+    ZV = F_ar[(1 << 7) - 1]
+    ZVs = np.stack([F_ar[((1 << 7) - 1) & ~cN[:, v], rows] for v in range(7)], axis=1)
+    E = np.zeros((chunkN, len(lam_floats)))
+    tau = np.zeros((chunkN, len(lam_floats)))
+    for j, lf in enumerate(lam_floats):
+        lf = np.float64(lf)
+        Zneg = ZV[:, KE - 1].astype(np.float64).copy()
+        Zsub = ZVs[:, :, KE - 1].astype(np.float64).copy()
+        for k in range(KE - 2, -1, -1):
+            Zneg *= lf
+            Zneg += ZV[:, k]
+            Zsub *= lf
+            Zsub += ZVs[:, :, k]
+        E[:, j] = np.sum(lf * Zsub, axis=1) / Zneg
+        tau[:, j] = np.sum(lf / (1.0 + (deg + 1.0) * lf), axis=1)
+    return E, tau
+
+
+def run_labeled7float(chunk_size=1 << 16, mem_cap_mb=6000):
     """Exhaustive float sweep over all labeled graphs on 7 vertices.
-    Flag threshold: slack < 1e-7 -> exact Fraction tie-up (up to 512)."""
+
+    v2 (2026-10-22, after v1 was abandoned mid-run):
+      v1 had (a) a REVERSED Horner (summed c_k*lam^(KE-1-k), not c_k*lam^k —
+      garbage slacks, global min -1.2) and (b) an unbounded `flagged` list that
+      stacked ~250M dicts (every graph 'thin' at small lambda due to (a)) and
+      ballooned the process to 39 GB on a 16 GB machine.  v2 fixes the Horner
+      (descending powers), stores thin instances as a per-lambda COUNT only,
+      runtime-verifies the vectorized E against defs_exact on 5 structural
+      graphs, and aborts (not thrashes) if private memory passes mem_cap_mb.
+
+    Flags: exact Fraction tie-ups for (i) every per-lambda minimum, (ii) the
+    global minimum, (iii) every negative float candidate (slack < -1e-9,
+    capped at 5000).  Thin census (slack < 1e-7) recorded as counts: thinness
+    at small lambda is the generic lambda^3 scaling, not an anomaly."""
     lams = sorted(set(list(BASE_GRID) + list(crossing_grid(2)) + list(crossing_grid(3))
                       + list(crossing_grid(4)) + list(crossing_grid(5)) + list(crossing_grid(6))))
     lamf_list = [float(x) for x in lams]
     total = 1 << NEL7
+    KE = 8
+
+    # ---- memory watchdog --------------------------------------------------
+    try:
+        import psutil
+        _proc = psutil.Process()
+
+        def priv_mb():
+            return max(_proc.memory_info().vms, _proc.memory_info().rss) / (1024.0 * 1024.0)
+    except ImportError:
+        def priv_mb():
+            return float('nan')
     t0 = time.time()
+
+    # ---- runtime self-check: vectorized E vs defs_exact --------------------
+    edge_index7 = lambda i, j: (13 - i) * i // 2 + (j - i - 1) if i < j else (13 - j) * j // 2 + (i - j - 1)
+    nrows = 21
+    p7_bits = [edge_index7(i, i + 1) for i in range(6)]
+    star_bits = [(edge_index7(0, j)) for j in range(1, 7)]
+    c7_bits = p7_bits + [edge_index7(6, 0)]
+    k7_bits = list(range(nrows))
+    oneedge_bits = [(edge_index7(0, 1))]
+    checks = {'empty7': 0, 'one_edge': sum(1 << b for b in oneedge_bits),
+              'P7': sum(1 << b for b in p7_bits), 'C7': sum(1 << b for b in c7_bits),
+              'K7': sum(1 << b for b in k7_bits)}
+    check_lams = [Fraction(1, 128), Fraction(1, 64), Fraction(1, 4), Fraction(1),
+                  Fraction(7, 4), Fraction(10), Fraction(41, 4), Fraction(100)]
+    selfcheck = {'ok': True, 'worst_abs_err': 0.0, 'cases': []}
+    for name, em in checks.items():
+        Ef, tauf = float_defs_7(np.array([em], dtype=np.int64), [float(x) for x in check_lams])
+        for j, lam in enumerate(check_lams):
+            Ee, taue, _ = defs_exact(7, em, lam)
+            err = max(abs(float(Ee) - Ef[0, j]), abs(float(taue) - tauf[0, j]))
+            selfcheck['worst_abs_err'] = max(selfcheck['worst_abs_err'], err)
+            if err > 1e-9 * max(1.0, abs(float(Ee))):
+                selfcheck['ok'] = False
+        selfcheck['cases'].append({'graph': name, 'em': em, 'worst_abs_err': selfcheck['worst_abs_err']})
+    if not selfcheck['ok']:
+        raise AssertionError('labeled7float self-check FAILED (worst err %g)'
+                             % selfcheck['worst_abs_err'])
+    print('self-check OK (worst |E_float-E_exact| %.2e), %d lambda values, %.1fs'
+          % (selfcheck['worst_abs_err'], len(lams), time.time() - t0))
+
+    # ---- main sweep --------------------------------------------------------
     gmin = (np.inf, None, None)
     per_lam_min = {}
-    flagged = []
+    thin_census = {}
+    negatives = []
+    fflagged = []
     tieups = []
-    KE = 8
+    NEG_CAP = 5000
+    FCAP = 256
 
     for l in range(0, total, chunk_size):
         r = min(total, l + chunk_size)
         codes = np.arange(l, r, dtype=np.int64)
-        chunkN = codes.size
         adj = adj_from_codes(codes)
         cN = adj | (1 << np.arange(7, dtype=np.int64))[None, :]
         deg = np.array([bin(x).count('1') for x in adj.ravel()], dtype=np.int64).reshape(adj.shape)
         # subset-axis-first layout so that gathers along all axes broadcast cleanly
-        F_ar = np.zeros((1 << 7, chunkN, KE), dtype=np.int64)
+        F_ar = np.zeros((1 << 7, codes.size, KE), dtype=np.int64)
         F_ar[0][:, 0] = 1
-        rows = np.arange(chunkN)
+        rows = np.arange(codes.size)
         for S in range(1, 1 << 7):
             v_bit = S & (-S)
             v = v_bit.bit_length() - 1
@@ -167,57 +262,80 @@ def run_labeled7float(chunk_size=1 << 16):
         ZV = F_ar[(1 << 7) - 1]                       # (chunkN, KE)
         ZVs = np.stack([F_ar[((1 << 7) - 1) & ~cN[:, v], rows] for v in range(7)],
                        axis=1)                        # (chunkN, 7, KE)
-        # per lambda evaluation
+        # per lambda evaluation; Horner DESCENDING powers: start c_{KE-1},
+        # multiply-add downward -> sum_k c_k * lam^k
         for lamFrac, lam_f in zip(lams, lamf_list):
             lam_f = np.float64(lam_f)
-            Zneg = ZV[..., 0].astype(np.float64).copy()
-            for k in range(1, KE):
-                Zneg *= lam_f
-                Zneg += ZV[..., k]
-            Zsub = ZVs[..., 0].astype(np.float64).copy()
-            for k in range(1, KE):
-                Zsub *= lam_f
-                Zsub += ZVs[..., k]
-            E = np.sum(lam_f * Zsub, axis=1) / Zneg
+            Zneg_l = ZV[:, KE - 1].astype(np.float64).copy()
+            Zsub_l = ZVs[:, :, KE - 1].astype(np.float64).copy()
+            for k in range(KE - 2, -1, -1):
+                Zneg_l *= lam_f
+                Zneg_l += ZV[:, k]
+                Zsub_l *= lam_f
+                Zsub_l += ZVs[:, :, k]
+            E = np.sum(lam_f * Zsub_l, axis=1) / Zneg_l
             tau = np.sum(lam_f / (1.0 + (deg + 1.0) * lam_f), axis=1)
             slack = E - tau
             i = int(np.argmin(slack))
-            if slack[i] < gmin[0]:
-                gmin = (float(slack[i]), int(codes[i]), float(lamFrac))
             key = str(lamFrac)
             if key not in per_lam_min or slack[i] < per_lam_min[key][0]:
                 per_lam_min[key] = (float(slack[i]), int(codes[i]))
-            Fval = np.log(Zneg) - np.sum(np.log(1.0 + (deg + 1.0) * lam_f) / (deg + 1.0), axis=1)
+            if slack[i] < gmin[0]:
+                gmin = (float(slack[i]), int(codes[i]), float(lamFrac))
+            neg = np.where(slack < -1e-9)[0]
+            for b in neg:
+                if len(negatives) < NEG_CAP:
+                    negatives.append({'em': int(codes[int(b)]), 'lam': key,
+                                      'slack_float': float(slack[int(b)])})
+            thin_census[key] = thin_census.get(key, 0) + int(np.count_nonzero(slack < 1e-7))
+            Fval = np.log(Zneg_l) - np.sum(np.log(1.0 + (deg + 1.0) * lam_f) / (deg + 1.0), axis=1)
             j = int(np.argmin(Fval))
-            if Fval[j] < -1e-6:
-                flagged.append({'type': 'F-negative(Lee-Seo)', 'lam': key,
-                                'em': int(codes[j]), 'Fval': float(Fval[j])})
-            thin = np.where(slack < 1e-7)[0]
-            for b in thin:
-                flagged.append({'type': 'slack-thin', 'em': int(codes[int(b)]),
-                                'lam': key, 'slack_float': float(slack[int(b)])})
-        del F_ar, ZVs, ZV
-        if (l // chunk_size) % 8 == 0:
-            print(f'codes {l}..{r} elapsed {time.time()-t0:.1f}s gmin {gmin[0]:.3e}')
-    # exact tie-ups (cap 512) — every thin instance re-checked in exact arithmetic
-    for f in [x for x in flagged if x.get('type') == 'slack-thin'][:512]:
-        lam = Fraction(f['lam'])
-        E, tau, sl = defs_exact(7, f['em'], lam)
-        tieups.append({'em': f['em'], 'lam': str(lam), 'E': str(E), 'tau': str(tau),
-                       'slack_exact': str(sl), 'float_slack': f['slack_float']})
+            if Fval[j] < -1e-9 and len(fflagged) < FCAP:
+                fflagged.append({'type': 'F-negative(Lee-Seo)', 'lam': key,
+                                 'em': int(codes[j]), 'Fval': float(Fval[j])})
+        del F_ar, ZVs, ZV, Zneg_l, Zsub_l, E, tau, slack, Fval, adj, cN, deg, codes
+        used = priv_mb()
+        if used == used and used > mem_cap_mb:
+            raise MemoryError('labeled7float private memory %.0f MB > cap %d MB — aborting '
+                              'before system thrash; bug must be fixed'
+                              % (used, mem_cap_mb))
+        print('[%3.0f%%] codes %d..' % (100.0 * r / total, r),
+              'elapsed', '%.1f s' % (time.time() - t0),
+              'gmin', '%.3e' % gmin[0], 'mem', '%.0f MB' % used, flush=True)
+
+    # ---- exact tie-ups: every per-lambda minimum, global min, negatives ----
+    tie_targets = {(em, k): ('per-lam-min', em, k) for k, (smi, em) in per_lam_min.items()}
+    if gmin[1] is not None:
+        tie_targets[(gmin[1], str(gmin[2]))] = ('global-min', gmin[1], str(gmin[2]))
+    for g in negatives:
+        tie_targets[(g['em'], g['lam'])] = ('negative-candidate', g['em'], g['lam'])
+    for _, em, lamS in tie_targets.values():
+        lam = Fraction(lamS)
+        E, tau, sl = defs_exact(7, em, lam)
+        tieups.append({'em': em, 'lam': str(lam), 'E': str(E), 'tau': str(tau),
+                       'slack_exact': str(sl)})
+    all_exact_ok = all(Fraction(t['slack_exact']) >= 0 for t in tieups)
     summary = {
         'graphs': total, 'lambda_count': len(lams),
+        'selfcheck': selfcheck,
         'global_min_slack_float': list(gmin),
         'per_lam_min': {str(k): list(v) for k, v in per_lam_min.items()},
-        'flagged': flagged, 'exact_tieups': tieups,
-        'verdict': ('NO COUNTEREXAMPLE (float sweep; thin instances verified exactly)'
-                    if all(Fraction(t['slack_exact']) >= 0 for t in tieups)
+        'thin_census': thin_census,
+        'negative_candidates': negatives,
+        'f_negative_lee_seo': fflagged,
+        'exact_tieups': tieups,
+        'runtime_sec': time.time() - t0,
+        'verdict': ('NO COUNTEREXAMPLE (float sweep; every per-lambda minimum and every '
+                    'negative candidate verified exactly)' if all_exact_ok
                     else 'COUNTEREXAMPLE DETECTED')
     }
     with open(os.path.join(RES, 'labeled7float.json'), 'w') as fh:
         json.dump(summary, fh, indent=1, default=str)
     print('verdict:', summary['verdict'])
     print('global min float slack:', gmin)
+    if tieups:
+        print('worst exact tie-up slack:', min(Fraction(t['slack_exact']) for t in tieups))
+    print('runtime %.0f s' % summary['runtime_sec'])
 
 
 # -------------------------------------------------------------- families
@@ -297,7 +415,10 @@ def c5blowup(t):
         nxt = (part + 1) % 5
         for i in range(t):
             for j in range(t):
-                em |= 1 << edge_index(N, part * t + i, nxt * t + j)
+                u = part * t + i
+                v = nxt * t + j
+                a, b = (u, v) if u < v else (v, u)   # wrap (4→0) yields u > v
+                em |= 1 << edge_index(N, a, b)
     return N, em
 
 

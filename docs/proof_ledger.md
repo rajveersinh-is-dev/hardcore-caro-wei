@@ -18,6 +18,7 @@ be updated as work proceeds; unfilled entries are explicit.
 | L9 | Multivariate differential bound (DSSST conjectured strengthening) is FALSE; explicit witness + failure-region theorem | `[proved-here]` | — |
 | L10 | All 33,867 labeled graphs on n ≤ 6 satisfy Conjecture A exactly, on a dense rational grid (machine-verified) | `[computational]` | — |
 | L11 | Ratio-monotonicity (J1): r(λ) = E/τ non-decreasing ⟹ Conjecture A; verified exactly on all labeled n ≤ 6 | `[conjecture-ours]` + `[computational]` | L7 (for the λ→∞ end) |
+| L12 | 356 structured family instances to n = 16 satisfy Conjecture A exactly (dense rational grids) | `[computational]` | — |
 
 ## Text
 
@@ -228,3 +229,29 @@ identically `[proved-here, L6]`. So r is EXPECTED strictly increasing exactly
 off the equality family: no near-violations anywhere else.
 Script: `experiments/j1_ratio.py --tier n6exact`; output:
 `results/j1_n6exact.json`. (n = 7 float tier analogous, pending.)
+
+### L12. Structured families to n = 16, exact rationals `[computational]`
+356 structured instances each swept in exact rational arithmetic over the base
+grid plus the per-Δ crossing grid for their own Δ, up to λ = 100:
+paths P₃–P₁₆; cycles C₃–C₁₆; stars K_{1,m} (1 ≤ m ≤ 15); double stars
+DS_{a,b} (0 ≤ a,b ≤ 7, a+b ≤ 13, not both 0); clique-with-tails
+K_m·rep×P_L (8 configs); complete bipartite Kb_{a,b} (1 ≤ a,b ≤ 8, ab ≤ 60);
+"chain" bipartite chains (a = 5,6,7); windmills (k = 2..7); C5-blowups
+C5×t (t = 1,2,3); and 168 deterministic seeded random graphs
+(seed 20261022: G(n,½) for n ∈ {11,12,13} × 40 reps, G(12,0.2) and G(14,0.3)
+× 24 reps each). Every edge mask is recorded in the output.
+
+Result: **no counterexample** among all 356. Sensible internal structure:
+each instance's minimum slack sits at λ = 1/128 (356/356), exactly the small-λ
+λ³-regime behavior predicted by the L11 second-order analysis; slack is
+identically zero on the grid only for the clique members C₃ = K₃, K_{1,1} = K₂,
+Kb_{1,1} = K₂ — precisely the L6 equality family; the smallest positive minima
+(66/142788035 ≈ 4.6e−7) all belong to P₃ = K_{1,2} in its five namings
+(DS_0_1, DS_1_0, K_1_2, Kb1_2, Kb2_1), the board-recognized pressure point.
+The C5×t instance machine-validates the wrap-around edge-index fix
+(explicit (min,max) swap noted in the code).
+
+Machine evidence: `results/families.json`; script
+`experiments/lab.py --tier families`. Together with L10 (exhaustive n ≤ 6)
+and L9 (P₃ dichotomy) this is the strongest E ≥ τ evidence short of the full
+labeled n = 7 sweep.

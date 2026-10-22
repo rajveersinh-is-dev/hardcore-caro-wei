@@ -57,7 +57,12 @@ that the bound holds when 𝛌=λ·1 for any λ>0"* and *"those results [Lee–S
 SSSZ] hold for all (nonnegative real) fugacities, however, so via Theorem 1 one
 only recovers these bounds subject to the stated upper bound on the
 fugacities"*, and *"the upper bound on the entries of 𝛌 can be removed."*
-[conjecture — this removal is DSSST's stated belief]
+The removal belief, in its strongest reading — the same bound for EVERY
+fugacity vector in the positive orthant — is **false** `[proved-here]`
+(Theorem M, `docs/proof_ledger.md` L9: witness P₃ = K_{1,2} at
+(Λ,b,c) = (20, 3/4, 2), slack −497/61610 < 0 exactly; failure-region theory
+L9b). What DSSST's Theorem 1 remains is the best-known true statement in its
+regime; only the unrestricted strengthening is refuted.
 
 ### 2.2 Lee–Seo integrated multivariate partition function `[established:local-as-cited]`
 
@@ -139,8 +144,9 @@ component that is a clique K_m with its own fugacity λ: Z = 1+mλ, E = mλ/(1+m
 = Σ_v λ/(1+(m+1−1)λ)·... equality E|X| = τ exactly, and Φ_v = 0, and q_v =
 (1+λ)/(1+mλ) exactly. Hence **any proof must produce exactly zero slack on
 disjoint unions of cliques** (with λ constant per component), on matchings
-(K₂), and on isolated vertices — the equality family. See L9 for the exact
-statement and proof of the equality family.
+(K₂), and on isolated vertices — the equality family. See L6 for the exact
+statement and proof of the equality family (L9 is the unrelated multivariate
+counterexample).
 
 ---
 
@@ -150,8 +156,11 @@ statement and proof of the equality family.
 known true (univariate):  0 < λ ≤ 3/(Δ+1)²      [DST 2025]
 known true (univariate):  λ ≤ c/Δ, c absolute, method "not straightforward" [Seo, as cited]
 known true (multivariate): λ_u < 1/Δ ∀u          [DSSST 2026]
+REFUTED (multivariate):    ∀λ_u ≥ 0 unconditionally  [Theorem M, this work: P₃ witness]
 open (univariate):         λ ≥ ~1/Δ              ← CONJECTURE A BEYOND DSSST
-open (multivariate):       some λ_u ≥ 1/Δ
+open (multivariate):       which validity regions beyond λ_u < 1/Δ? (e.g. ratio
+                           conditions min_u λ_u / max_u λ_u near 1) — Theorem M
+                           shows some extra structure must be assumed
 limit cases:               τ(λ→∞) vs Caro–Wei:  α(G) ≥ Σ_v 1/(d_v+1)   [established]
 ```
 

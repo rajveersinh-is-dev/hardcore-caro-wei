@@ -19,17 +19,24 @@ Everything in this repository carries a **claim category**:
 | `[computational]` | Verified by exact/float machine computation only, machine-checked, not a proof |
 | `[unverified]` | Not yet checked by us or a source |
 
-**Honest bottom line so far:** Conjecture A remains open. This repository
-contains: (i) verbatim primary-source extracts of the target conjecture and the
-three strongest partial results; (ii) a new exact reformulation package
-(differential-equivalence, shield form, balance identities, equality-family
-forcing) proved here in full; (iii) an exact-arithmetic computational sweep over
-all graphs to size 7 (plus larger structured families), which found **no
-counterexample** so far and produced the extremal-instance map that any proof
-must survive; (iv) an identified mechanism (`Φ_u` — the second-order occupancy
-mass) that explains *why* the published linear-programming relaxation fails
-exactly where the conjecture is tight; and (v) manuscript + audits under
-`paper/` and `docs/`.
+**Honest bottom line so far:** Conjecture A (the univariate conjecture of
+Davies–Kang) remains open. This repository contains: (i) verbatim primary-source
+extracts of the target conjecture and the strongest partial results;
+(ii) a new exact reformulation package (differential-equivalence, shield form,
+balance identities, equality-family forcing) proved here in full;
+(iii) **Theorem M `[proved-here]`**: DSSST's own multivariate strengthening
+"the bound should hold for any 𝛌 in the positive orthant" (arXiv:2605.05149 §6)
+is FALSE — exact-rational witness on P₃ = K_{1,2} at (Λ,b,c) = (20, 3/4, 2) with
+slack −497/61610, plus a complete failure-region theory for n = 3 (thresholds
+Λ*(b,c), the bc < 1 / y > 2/3 dichotomy);
+(iv) **Conjecture J1 `[conjecture-ours]`**: ratio monotonicity
+r(λ) = E|X|/τ(λ) non-decreasing implies Conjecture A; verified exactly on all
+33,867 labeled graphs n ≤ 6 (1,388,547 adjacent ratio pairs, zero violations);
+(v) exhaustive exact sweeps: all 33,867 labeled graphs n ≤ 6 and 356 structured
+family instances to n = 16 — **no counterexample**; (vi) an identified mechanism
+(`Φ_u`, the second-order occupancy mass) that explains *why* the linear-programming
+relaxation fails exactly where the conjecture is tight; and (vii) manuscript +
+audits under `paper/` and `docs/`.
 
 ## Layout
 
@@ -48,20 +55,39 @@ paper/main.tex              — manuscript (LaTeX source; compiled PDFs are not 
 ## Quick start (reproducing the computational claims)
 
 ```
-python experiments/lab.py --tier labeled6   # all 32,768 labeled graphs on 6 vertices, exact rationals
-python experiments/lab.py --tier labeled7   # all 2,097,152 labeled graphs on 7 vertices (float sweep)
-python experiments/lab.py --tier families   # structured families up to n=16
+python experiments/lab.py --tier labeled6exact  # all 33,867 labeled graphs on n <= 6, exact rationals
+python experiments/lab.py --tier labeled7float  # all 2,097,152 labeled graphs on n = 7 (float sweep + exact tie-ups)
+python experiments/lab.py --tier families       # 356 structured family instances up to n = 16
+python experiments/lab.py --tier multivariate   # Theorem M closed forms, brackets, floor/volume scans
+python experiments/lab.py --tier dssst_examples # DSSST S6 LP example re-verified exactly
+python experiments/tests_identities.py          # L1-L6 identity unit tests (exact)
+python experiments/j1_ratio.py --tier n6exact   # Conjecture J1 on all labeled n <= 6 (exact)
 ```
 
-All experiments are exact-arithmetic (Python `fractions.Fraction`), or
-documented floating point where marked. Every number in the papers/docs is
-reproducible by these scripts.
+Experiments are exact-arithmetic (Python `fractions.Fraction`) except
+`labeled7float`, which is a documented float64 sweep that re-verifies every
+per-λ minimum, the global minimum, and every negative candidate in exact
+rationals (output `results/labeled7float.json`). Every number in the papers and
+docs is reproducible by these scripts.
 
 ## What is open, precisely (as of 2026-10-22)
 
-Conjecture A holds (per arXiv:2605.05149 Thm 1) multivariately, for every graph,
- whenever all fugacities are < 1/Δ. The **open part** is the univariate
-fugacity λ ≥ 1/Δ regime (and the multivariate regime with some λ_u ≥ 1/Δ).
-The published LP relaxation of local occupancy is already insufficient on a
-3-vertex path at λ = 7/5 (arXiv:2605.05149 §6) — recovered and verified in
-`results/p3_check.json`.
+Conjecture A holds (per arXiv:2605.05149 Thm 1) multivariately, for every
+graph, whenever all fugacities are < 1/Δ. **What is known false**: DSSST's
+stated strengthening "any 𝛌 in the positive orthant" is refuted by Theorem M
+(L9): on P₃ = K_{1,2} with center fugacity Λ and leaf fugacities b, c, the
+bound fails whenever bc ≥ 1 and b/(1+2b) + c/(1+2c) > 2/3 hold and Λ is
+sufficiently large (threshold Λ*(b,c) exactly computable as a quadratic root;
+e.g. b = c = 5/4 fails from Λ > 10.1372…, with hand-checkable witness
+(41/4, 5/4, 5/4), slack −12/31115). **The open part is the univariate
+fugacity λ ≥ 1/Δ regime of Conjecture A itself** — machine-verified to n = 6
+(exhaustive, exact), on all 356 structured families to n = 16, and (float,
+n = 7 — see `results/labeled7float.json` for the current verdict) — plus the
+question of which *restricted* multivariate regimes remain valid (Theorem M
+shows some structure, e.g. a bound on fugacity ratios, is necessary).
+Interior residues: the LP relaxation of local occupancy is already insufficient
+on a 3-vertex path at λ = 7/5 (arXiv:2605.05149 §6) — recovered and verified in
+`results/dssst_examples.json`. Our conjecture **J1** (ratio monotonicity
+implies Conjecture A; L11) is offered as the univariate attack surface:
+it is the integrated-vs-differential gap in its purest form, and n ≤ 6
+exhaustive ratio scans show zero violations.

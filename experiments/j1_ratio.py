@@ -111,19 +111,57 @@ def run_n6exact():
 NEL7 = 21
 
 
-def run_n7float(chunk_size=1 << 16):
-    """All 2^21 labeled 7-vertex graphs; float64 DP identical in structure to
-    lab.run_labeled7float, extended with per-row consecutive-ratio tracking.
-    Any float drop > 1e-9 is tied up exactly in Fraction arithmetic."""
+def run_n7float(chunk_size=1 << 16, vcap=5000, mem_cap_mb=6000):
+    """All 2^21 labeled 7-vertex graphs; float64 subset-DP sweep with per-row
+    consecutive-ratio tracking (aligned with lab.run_labeled7float v2).
+    Horner is DESCENDING (a v1 of the sibling tier carried an ascending Horner
+    producing sum c_k lam^(7-k) garbage — fixed here and in lab v2).
+    Any float drop > 1e-9 is tied up exactly in Fraction arithmetic (cap vcap),
+    thinness is not flagged (lambda^3 scaling near 0 is generic), and the
+    process hard-aborts rather than thrashes if memory passes mem_cap_mb."""
     t0 = time.time()
     lams = GRID
     lamf_list = [float(x) for x in lams]
     total = 1 << NEL7
-    float_drops = []      # (drop, code, lam_index) largest first
-    violations = []       # float-confirmed drops pending exact tie-up
+    float_drops_n = 0
+    violations = []       # float drops > 1e-9, capped at vcap
     max_tiny_drop = 0.0   # largest float drop NOT exceeding tolerance
-    tieups = []
     exact_violations = []
+
+    def priv_mb():
+        try:
+            import psutil
+            pi = psutil.Process().memory_info()
+            return max(pi.vms, pi.rss) / (1024.0 * 1024.0)
+        except ImportError:
+            return float('nan')
+
+    # ---- runtime self-check: float r vs exact r on structural graphs -------
+    ei = lambda i, j: (13 - i) * i // 2 + (j - i - 1) if i < j else (13 - j) * j // 2 + (i - j - 1)
+    checks = {'one_edge': 1 << ei(0, 1),
+              'K12+4iso': (1 << ei(0, 1)) | (1 << ei(1, 2)),
+              'P7': sum(1 << ei(i, i + 1) for i in range(6)),
+              'K7': (1 << 21) - 1}
+    selfcheck_lams = [Fraction(1, 128), Fraction(1, 4), Fraction(7, 4), Fraction(10)]
+    selfcheck = {'ok': True, 'worst_abs_err': 0.0}
+    from lab import float_defs_7
+    for name, em in checks.items():
+        Ef, tauf = float_defs_7(np.array([em], dtype=np.int64),
+                                [float(x) for x in selfcheck_lams])
+        for j, lam in enumerate(selfcheck_lams):
+            Ee, taue, _ = defs_exact(7, em, lam)
+            r_e = float(Ee) / float(taue)
+            r_f = float(Ef[0, j]) / float(tauf[0, j])
+            err = abs(r_e - r_f)
+            selfcheck['worst_abs_err'] = max(selfcheck['worst_abs_err'], err)
+            if err > 1e-9 * max(1.0, abs(r_e)):
+                selfcheck['ok'] = False
+    if not selfcheck['ok']:
+        raise AssertionError('j1 n7float self-check FAILED (worst err %g)'
+                             % selfcheck['worst_abs_err'])
+    print('self-check OK (worst |r_float-r_exact| %.2e), %d lambda values, %.1fs'
+          % (selfcheck['worst_abs_err'], len(lams), time.time() - t0), flush=True)
+
     for l in range(0, total, chunk_size):
         r_hi = min(total, l + chunk_size)
         codes = np.arange(l, r_hi, dtype=np.int64)
@@ -149,13 +187,14 @@ def run_n7float(chunk_size=1 << 16):
         prev_r = None
         for k_lam, (lamFrac, lam_f) in enumerate(zip(lams, lamf_list)):
             lam_f = np.float64(lam_f)
-            Zneg = ZV[..., 0].astype(np.float64).copy()
-            Zsub = ZVs[..., 0].astype(np.float64).copy()
-            for k in range(1, 8):
+            # Horner DESCENDING powers: start c_7, multiply-add downward
+            Zneg = ZV[:, 7].astype(np.float64).copy()
+            Zsub = ZVs[:, :, 7].astype(np.float64).copy()
+            for k in range(6, -1, -1):
                 Zneg *= lam_f
-                Zneg += ZV[..., k]
+                Zneg += ZV[:, k]
                 Zsub *= lam_f
-                Zsub += ZVs[..., k]
+                Zsub += ZVs[:, :, k]
             E = lam_f * np.sum(Zsub, axis=1) / Zneg
             tau = np.sum(lam_f / (1.0 + (deg + 1.0) * lam_f), axis=1)
             r = E / tau
@@ -165,18 +204,25 @@ def run_n7float(chunk_size=1 << 16):
                 if dv > max_tiny_drop and dv <= 1e-9:
                     max_tiny_drop = dv
                 bad = np.where(drop > 1e-9)[0]
+                float_drops_n += int(bad.size)
                 for b in bad:
-                    violations.append({'em': int(codes[int(b)]),
-                                       'lam_i_prev': str(lams[k_lam - 1]),
-                                       'lam_i': str(lamFrac),
-                                       'drop_float': float(drop[int(b)])})
+                    if len(violations) < vcap:
+                        violations.append({'em': int(codes[int(b)]),
+                                           'lam_i_prev': str(lams[k_lam - 1]),
+                                           'lam_i': str(lamFrac),
+                                           'drop_float': float(drop[int(b)])})
             prev_r = r
-        del F_ar, ZVs, ZV
+        del F_ar, ZVs, ZV, adj, cN, deg, codes
+        used = priv_mb()
+        if used == used and used > mem_cap_mb:
+            raise MemoryError('j1 n7float private memory %.0f MB > cap %d MB — '
+                              'aborting before system thrash' % (used, mem_cap_mb))
         if (l // chunk_size) % 8 == 0:
             print(f'codes {l}..{r_hi} elapsed {time.time()-t0:.1f}s '
-                  f'violations {len(violations)}', flush=True)
-    # exact tie-ups (cap 512)
-    for f in violations[:512]:
+                  f'asserted drops {float_drops_n}', flush=True)
+    # exact tie-ups (cap vcap): every asserted float drop is re-verified exactly
+    tieups = []
+    for f in violations:
         lam_prev, lam_cur = Fraction(f['lam_i_prev']), Fraction(f['lam_i'])
         E0, tau0, _ = defs_exact(7, f['em'], lam_prev)
         E1, tau1, _ = defs_exact(7, f['em'], lam_cur)
@@ -190,11 +236,14 @@ def run_n7float(chunk_size=1 << 16):
             exact_violations.append(rec)
     summary = {
         'graphs': total, 'lambda_count': len(lams),
-        'float_drop_violations': len(violations),
+        'selfcheck': selfcheck,
+        'float_drop_instances': float_drops_n,
+        'violations_capped_at': vcap, 'violations_stored': len(violations),
         'max_tiny_drop_within_tolerance': max_tiny_drop,
         'exact_tieups': len(tieups),
         'exact_violations': len(exact_violations),
         'sample_tieups': tieups[:10],
+        'runtime_sec': time.time() - t0,
         'verdict': ('NO exact J1 violation on all labeled n=7 (float sweep + exact '
                     'tie-ups)' if len(exact_violations) == 0
                     else 'EXACT J1 VIOLATIONS FOUND — see exact_violations')
@@ -202,8 +251,9 @@ def run_n7float(chunk_size=1 << 16):
     with open(os.path.join(RES, 'j1_n7float.json'), 'w') as fh:
         json.dump(summary, fh, indent=1, default=str)
     print(summary['verdict'])
-    print('float drops flagged:', len(violations), '; max tolerated float drop:',
-          max_tiny_drop)
+    print('float drops asserted:', float_drops_n,
+          '; max tolerated float drop:', max_tiny_drop,
+          '; exact tie-ups done:', len(tieups))
 
 
 TIERS = {'n6exact': run_n6exact, 'n7float': run_n7float}
