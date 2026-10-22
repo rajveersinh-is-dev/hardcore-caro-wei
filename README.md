@@ -32,8 +32,11 @@ slack −497/61610, plus a complete failure-region theory for n = 3 (thresholds
 (iv) **Conjecture J1 `[conjecture-ours]`**: ratio monotonicity
 r(λ) = E|X|/τ(λ) non-decreasing implies Conjecture A; verified exactly on all
 33,867 labeled graphs n ≤ 6 (1,388,547 adjacent ratio pairs, zero violations);
-(v) exhaustive exact sweeps: all 33,867 labeled graphs n ≤ 6 and 356 structured
-family instances to n = 16 — **no counterexample**; (vi) an identified mechanism
+(v) exhaustive evidence: all 33,867 labeled graphs n ≤ 6 (exact), all
+2,097,152 labeled graphs n = 7 (documented float protocol with exact
+certification of every extremum and every negative candidate — verdict
+NO COUNTEREXAMPLE), and 356 structured family instances to n = 16 —
+**no counterexample anywhere**; (vi) an identified mechanism
 (`Φ_u`, the second-order occupancy mass) that explains *why* the linear-programming
 relaxation fails exactly where the conjecture is tight; and (vii) manuscript +
 audits under `paper/` and `docs/`.
@@ -62,6 +65,7 @@ python experiments/lab.py --tier multivariate   # Theorem M closed forms, bracke
 python experiments/lab.py --tier dssst_examples # DSSST S6 LP example re-verified exactly
 python experiments/tests_identities.py          # L1-L6 identity unit tests (exact)
 python experiments/j1_ratio.py --tier n6exact   # Conjecture J1 on all labeled n <= 6 (exact)
+python experiments/j1_ratio.py --tier n7float   # Conjecture J1 on all labeled n = 7 (certified float)
 ```
 
 Experiments are exact-arithmetic (Python `fractions.Fraction`) except
@@ -81,13 +85,16 @@ sufficiently large (threshold Λ*(b,c) exactly computable as a quadratic root;
 e.g. b = c = 5/4 fails from Λ > 10.1372…, with hand-checkable witness
 (41/4, 5/4, 5/4), slack −12/31115). **The open part is the univariate
 fugacity λ ≥ 1/Δ regime of Conjecture A itself** — machine-verified to n = 6
-(exhaustive, exact), on all 356 structured families to n = 16, and (float,
-n = 7 — see `results/labeled7float.json` for the current verdict) — plus the
+(exhaustive, exact), to n = 7 (exhaustive float sweep of all 2,097,152 labeled
+graphs with exact certification of every per-λ minimum, the global minimum and
+every negative candidate: verdict NO COUNTEREXAMPLE, `results/labeled7float.json`;
+J1 likewise verified at n = 7, `results/j1_n7float.json`), and on all 356
+structured families to n = 16 — plus the
 question of which *restricted* multivariate regimes remain valid (Theorem M
 shows some structure, e.g. a bound on fugacity ratios, is necessary).
 Interior residues: the LP relaxation of local occupancy is already insufficient
 on a 3-vertex path at λ = 7/5 (arXiv:2605.05149 §6) — recovered and verified in
 `results/dssst_examples.json`. Our conjecture **J1** (ratio monotonicity
 implies Conjecture A; L11) is offered as the univariate attack surface:
-it is the integrated-vs-differential gap in its purest form, and n ≤ 6
-exhaustive ratio scans show zero violations.
+it is the integrated-vs-differential gap in its purest form, and exhaustive
+ratio scans show zero violations at n ≤ 6 (exact) and n = 7 (certified float).

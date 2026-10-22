@@ -115,16 +115,23 @@ Theorem M) is archived at the bottom, unchanged.
 > verified to *be* cluster graphs graph-by-graph ✓ (consistent with L6, where
 > r ≡ 1 exactly).
 
-> **A6. labeled7float (in flight at audit time).** The v1 failure is itself
-> documented evidence of process honesty: a reversed-Horner bug produced
-> garbage slacks (global min −1.2 as a numerical artifact) and unbounded
-> `flagged` growth → ~39 GB → thrash. v2 carries: corrected descending Horner;
-> a runtime self-check comparing the vectorized float E to `defs_exact` on five
-> structural graphs (worst |err| 8.9e−16, equality graphs at exactly zero);
-> thin instances census-counted per λ instead of stored; a memory watchdog that
-> aborts at 6 GB; exact Fraction tie-ups for every per-λ minimum, the global
-> minimum, and every negative candidate. **Verdict deferred** until
-> `results/labeled7float.json` lands; A6 will be completed then.
+> **A6. labeled7float (completed post-audit; verdict audited).** The v1
+> failure is itself documented evidence of process honesty: a reversed-Horner
+> bug produced garbage slacks (global min −1.2 as a numerical artifact) and
+> unbounded `flagged` growth → ~39 GB → thrash. v2 carries: corrected
+> descending Horner; a runtime self-check comparing the vectorized float E to
+> `defs_exact` on five structural graphs (worst |err| 8.9e−16, equality graphs
+> at exactly zero); thin instances census-counted per λ instead of stored; a
+> memory watchdog that aborts at 6 GB; exact Fraction tie-ups for every per-λ
+> minimum, the global minimum, and every negative candidate.
+> **Completed verdict** (`results/labeled7float.json`): NO COUNTEREXAMPLE;
+> all 276 exact tie-ups have slack exactly 0; zero negative candidates; and
+> the thin census equals exactly $\mathrm{Bell}(7) = 877$ at every grid λ —
+> the sweep independently reproduces the equality family. Accepted.
+> The sibling J1 n = 7 sweep (`results/j1_n7float.json`) shows zero asserted
+> ratio drops (float wiggle ≤ 6.7e−16 inside the 1e−9 guard band).
+> J1's n = 7 remains float-sweep evidence with an exact reference check, not
+> a wholesale Fraction sweep — recorded with that caveat (L11).
 
 > **A7. Category hygiene.** Every ledger entry carries exactly the status its
 > content has: the only mixed `[proved]`+`[computational]` compound (P₃
@@ -149,8 +156,9 @@ Theorem M) is archived at the bottom, unchanged.
 > around "large fugacity" alone.
 
 > **E2. Claim budgeting.** Headline negative result = Theorem M. Headline
-> positive program = J1. Headline evidence = exhaustive n ≤ 6 exact +
-> 356-family n ≤ 16 exact + (pending) n = 7 float. The manuscript must not
+> positive program = J1. Headline evidence = exhaustive n ≤ 6 exact + 356
+> family instances to n = 16 exact + n = 7 certified float verdict
+> (NO COUNTEREXAMPLE). The manuscript must not
 > imply Conjecture A is resolved; state plainly it is open, and that refuting
 > the multivariate strengthening *clarifies* rather than shortens the road
 > (methods that work for heterogeneous fugacities cannot be naively extended,

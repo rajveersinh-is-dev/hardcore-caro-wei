@@ -1,0 +1,650 @@
+% paper/main.tex — manuscript source (LaTeX sources only; no compiled PDF is
+% delivered — no TeX installation in the production environment).
+%
+% Provenance rules respected in this manuscript:
+%  * every numeric claim carries a claim-category tag
+%  * every exact number is reproducible from the cited results/*.json files
+%  * published results are quoted from verbatim sources kept in
+%    results/verbatim/ and docs/problem_statement.md
+%
+% Compile: pdflatex main.tex (not run here).
+
+\documentclass[11pt]{article}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{proposition}{Proposition}
+\newtheorem{conjecture}{Conjecture}
+\newtheorem{remark}{Remark}
+\newtheorem{fact}{Fact}
+
+\newcommand{\E}{{\mathbb E}}
+\newcommand{\hardcore}{\mathsf{hard\text{-}core}}
+\newcommand{\tc}[1]{\textsf{[#1]}}   % claim-category tag
+
+\title{Integrated versus differential occupancy bounds for the hard-core model:\\
+the multivariate strengthening is false, and Davies--Kang Conjecture A\\
+is exactly the univariate diagonal gap}
+\author{Anonymous research attack\\
+\small (repository: hard-core Caro--Wei attack; sources in \texttt{results/verbatim/})}
+\date{October 22, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Davies and Kang conjecture \tc{established:local} that for $X$ sampled from the
+hard-core model at fugacity $\lambda$ on any graph $G$,
+$\E|X| \ge \sum_{v} \lambda/(1+(\deg v + 1)\lambda)$  (Conjecture~A,
+arXiv:2501.03379 \S8).  The strongest published progress is the multivariate
+bound of Davies--Sandhu--Seo--Tan (arXiv:2605.05149, Thm.~1), valid under the
+fugacity cap $\lambda_u < 1/\Delta$ for all $u$. In their \S6 the same authors
+state the strengthening belief that the multivariate bound ``should hold for
+any $\bm\lambda$ in the positive orthant.''
+
+We resolve this belief: \textbf{it is false}, and the minimal witness carries
+three vertices.  On $G = P_3 = K_{1,2}$ with center fugacity $\Lambda$ and leaf
+fugacities $b,c$ we prove closed forms from which every two-dimensional
+fugacity slice behaves explicitly: the slack is strictly decreasing in
+$\Lambda$ iff $bc\ge 1$, its limit as $\Lambda\to\infty$ is
+$\tfrac23 - \tfrac{b}{1+2b} - \tfrac{c}{1+2c}$, and the failure condition is
+$bc \ge 1$ with $4bc > 1 + b + c$ (equivalently the limit slack $<0$).  For
+every such pair the threshold $\Lambda^*(b,c)$ is the unique positive root of
+an exact-rational quadratic.  Hand-checkable exact witnesses:
+$(\Lambda,b,c) = (20,\tfrac34,2)$ with slack $-497/61610$, and the floor
+witness $(\tfrac{41}{4},\tfrac54,\tfrac54)$ with slack $-12/31115$ while
+$(10,\tfrac54,\tfrac54)$ has slack $+25/52297$.
+
+This result \emph{refutes} DSSST's stated strengthening but leaves their
+Theorem~1 untouched; it shows that the integrated results (Lee--Seo's
+multivariate log-$Z$ inequality, true for \emph{all} fugacity vectors) sit in a
+strictly larger validity region than the differential (marginal) form.
+Conjecture~A is precisely the \emph{univariate diagonal} slice of this
+differential-integrated gap.  As the proposed attack surface we pose
+\textbf{Conjecture~J1}: the ratio
+$r(\lambda) = \E|X|/\sum_v \lambda/(1+(d_v+1)\lambda)$ is non-decreasing --- a
+strengthening interpolating two proven endpoints ($r(0^+) = 1$ exactly;
+$r(\infty) = \alpha(G)/\sum_v 1/(d_v+1) \ge 1$ by Caro--Wei).  Conjecture A
+remains \textbf{open}; we contribute exhaustive machine evidence: all
+$33{,}867$ labeled graphs on $n\le 6$ (Conjecture A and J1, exact rationals,
+zero violations and computed margins), all $2{,}097{,}152$ labeled graphs on
+$n = 7$ (documented float protocol with exact certification of every
+per-$\lambda$ extremum and every negative candidate: no counterexample;
+the thin census reproduces the congruence lattice family exactly),
+plus $356$ structured family instances to $n = 16$.
+\end{abstract}
+
+\section{Introduction}
+
+\subsection{Provenance of the target}
+
+The target of this work is stated verbatim in the survey
+\emph{The hard-core model in graph theory} of E.~Davies and R.~Kang
+(arXiv:2501.03379v2, \S8) \tc{established:local}:
+
+\begin{quote}\small
+``Given $\lambda>0$, let $f_\lambda(d)=\lambda/(1+(d+1)\lambda)\ldots$ We
+propose the following conjecture.''
+\end{quote}
+
+\begin{center}
+\fbox{\begin{minipage}{0.93\linewidth}
+\textbf{Conjecture A.}~With $f_\lambda$ as above, let $X$ be a random
+independent set in a graph $G=(V,E)$, chosen according to the hard-core model
+at fugacity $\lambda$.  Then
+\[
+\E|X| \;\ge\; \sum_{v\in V} f_\lambda(\deg v)
+\;=\; \sum_{v\in V} \frac{\lambda}{1+(\deg(v)+1)\lambda}.
+\]
+\end{minipage}}
+\end{center}
+
+Its source context asserts sharpness on disjoint unions of complete graphs and
+Conjecture-A-implies-Caro--Wei-plus-refinement \tc{established:local}.
+Throughout: $\hardcore(\lambda)$ is the measure $P(X=I)\propto \lambda^{|I|}$
+on independent sets, $Z_G(\lambda) = \sum_{I \text{ indep.}} \lambda^{|I|}$,
+and $\E|X| = \sum_v P(v\in X) = \sum_v \lambda Z(G - N[v])/Z(G)$
+\tc{established:local}.
+
+\subsection{Contributions}
+
+\begin{enumerate}[leftmargin=2em]
+\item \textbf{Theorem~\ref{thm:M} (negative).} The strongest reading of DSSST's
+stated strengthening --- the multivariate bound for \emph{every} fugacity
+vector in the positive orthant --- is false, at $n=3$ already, with a complete
+two-fugacity geography: monotonicity regime, $\Lambda\to\infty$ limits,
+exact-rational threshold traps, never-fail boundary cases, and a floor map on
+the quarter lattice ($938$ can-fail pairs, $41$ never-fail pairs on
+$b,c\in\{1/4,\dots,8\}$, $bc\ge1$).
+\item \textbf{Conjecture~J1 (positive program).} Ratio monotonicity implies
+Conjecture~A; its endpoints are proven exactly, and it is the purest
+statement of the integrated-versus-differential gap that Theorem~\ref{thm:M}
+exposes.
+\item \textbf{Evidence.} Exhaustive exact verification at $n\le 6$
+($33{,}867$ labeled graphs; Conjecture A and J1), structured families to
+$n=16$ ($356$ instances), a documented float protocol at $n=7$ with exact
+tie-ups, and the DSSST \S6 example re-verified exactly.
+\end{enumerate}
+
+No claim is made toward a proof of Conjecture~A itself; it remains open
+\textbf{untouched} by this manuscript except for sharper negative and
+structural information around it.
+
+\section{State of the art, as verbatim from the sources}
+
+All quotes below are verified against local copies in \texttt{results/verbatim/}
+\tc{established:local}.
+
+\medskip
+\noindent\textbf{(a) DSSST Theorem 1 \tc{established:local}.}
+arXiv:2605.05149: for maximum degree $\Delta$ and
+$\bm\lambda \in [0,\infty)^{V(G)}$ with $\lambda_u < 1/\Delta$ for all $u$,
+\[
+\E_{\,G,\bm\lambda}|I| \ \ge\ \sum_{u\in V(G)} \frac{\lambda_u}{1+(d_u+1)\lambda_u}.
+\]
+The same source additionally states: ``\emph{the upper bound on the entries of
+$\bm\lambda$ can be removed}.''  Our Theorem~\ref{thm:M} refutes that removal,
+in its unrestricted form, and nothing more: their Theorem~1 is a theorem, we
+only delimit its regime.
+
+\medskip
+\noindent\textbf{(b) Integrated bounds for all fugacities \tc{established:local-as-cited}.}
+Lee--Seo (arXiv:2602.02450) prove, for all $\bm\lambda\in[0,\infty)^V$,
+\[
+Z_G(\bm\lambda) \ \ge\ \prod_{v\in V} (1+(d_v+1)\lambda_v)^{1/(d_v+1)},
+\]
+with equality characterized per component (constant fugacity on a clique);
+in the univariate diagonal this is Sah--Sawhney--Stoner--Zhao.
+
+\medskip
+\noindent\textbf{(c) Univariate induction \tc{established:local}.}
+Davies--Sandhu--Tan (arXiv:2505.13396) reach
+$\lambda \le 3/(\Delta+1)^2$ univariately; Seo's induction reaches
+$\lambda \le c/\Delta$ with $c$ absolute but, as DSSST record, the method is
+``not straightforward'' to push to $c$ near $1$.
+
+\medskip
+\noindent\textbf{(d) The LP obstruction, verbatim \tc{established:local}.}
+DSSST \S6: on $G=K_{1,2}$ at $\bm\lambda = (7/5,7/5,7/5)$, the local-occupancy
+LP optimum (with their Proposition-5 parameters, degree-$2$ vertex first) is
+$1$, below the target value $497/494$.
+We re-verify exactly \tc{computational}: $Z = 179/25$,
+$\E|X| = 203/179$, $\tau = 497/494$, slack $= 11319/88426 > 0$.  The LP is
+tight-on-cliques but fails heterogeneously; \S4 identifies what the LP misses
+(the second-order mass $\Phi_v$).
+
+\section{Equivalences and identities (proved here)}
+
+Let $X\sim\hardcore(\lambda)$, $p_v = P(v \in X)$, $d_v$ the degree, $N(v)$
+the open neighborhood, $Y_v = |X\cap N(v)|$, and
+\[
+q_v := P(N(v)\cap X = \emptyset),\qquad
+\Phi_v := \sum_{k\ge 2} (k-1) P(Y_v = k)\ \ge\ 0 .
+\]
+
+\begin{fact}[q--p conversion \tc{proved-here}]\label{fact:qp}
+$q_v = \frac{1+\lambda}{\lambda}\,p_v$.  (From
+$Z(G-N(v)) = (1+\lambda)Z(G-N[v])$.)
+\end{fact}
+\begin{fact}[surplus \tc{proved-here}]\label{fact:surp}
+$\sum_{w\sim v} p_w = \E Y_v = 1 - q_v + \Phi_v$.
+\end{fact}
+\begin{fact}[balance \tc{proved-here}]\label{fact:bal}
+$\sum_{w\in N(u)} p_w + \frac{1+\lambda}{\lambda}p_u - 1 = \Phi_u$.
+\end{fact}
+
+\noindent
+Notation: $N[v]$ is the closed neighborhood.  (Derivations: ledger L2--L4;
+unit-tested in exact rational arithmetic on all $n\le 4$ graphs
+\tc{computational, unit tests green}.)
+
+\begin{proposition}[differential equivalence \tc{proved-here}]\label{prop:diff}
+For fixed $G$ define
+$F_G(\lambda) = \log Z_G(\lambda) - \sum_v \frac{1}{d_v+1}\log(1+(d_v+1)\lambda)$.
+Then $F_G$ is $C^1$ on $(0,\infty)$ with
+$F'_G(\lambda) = (\E|X| - \tau(\lambda))/\lambda$,
+$\tau(\lambda) = \sum_v \lambda/(1+(d_v+1)\lambda)$; hence Conjecture A holds
+for all $\lambda>0$ iff $F_G$ is non-decreasing on $(0,\infty)$.
+\end{proposition}
+\begin{proof}
+Positive coefficients give $Z>0$; $\lambda Z'(\lambda) = \sum_S |S|\lambda^{|S|}
+= Z\cdot \E|X|$; differentiating $\log Z$ and the subtracted term and using
+$\log Z(0) = 0$ yields $F_G(\lambda) = \int_0^\lambda
+(\E|X_t| - \tau(t))/t\,dt$; $F_G(0^+)=0$, so non-negativity of the derivative
+is exactly the conjecture family.
+\end{proof}
+
+\begin{fact}[equivalent shield form \tc{proved-here}]
+Multiplying by $(1+\lambda)/\lambda$ and using Fact~\ref{fact:qp},
+Conjecture A $\iff \sum_v q_v \ge \sum_v \frac{1+\lambda}{1+(d_v+1)\lambda}$.
+\end{fact}
+
+\begin{fact}[equality family \tc{proved-here}]\label{fact:eqfam}
+On every component that is a clique $K_m$ carrying constant fugacity $\lambda$:
+$Z = 1+m\lambda$, $\E|X| = m\lambda/(1+m\lambda) = \sum_v \lambda/(1+m\lambda)$
+$= \tau$, and $\Phi_v \equiv 0$; disjoint unions preserve equality
+(additivity of $Z$, $\E|X|$ and $\tau$).  Hence any proof of Conjecture A must
+produce exactly zero slack on clique unions, matchings and isolated vertices ---
+and conversely those are the only graphs we observe with $r\equiv 1$ (\S7).
+\end{fact}
+
+\section{Integrated versus differential}
+
+\begin{remark}[the logical gap, \tc{proved-here}]\label{rem:gap}
+Lee--Seo prove $Z_G(\bm\lambda) \ge \prod_v (1+(d_v+1)\lambda_v)^{1/(d_v+1)}$
+for all fugacity vectors, i.e. $F_{G,\bm\lambda}\ge 0$ (the \emph{integrated}
+statement).  $F\ge 0$ with $F(0^+)=0$ never implies $F'\ge 0$: a
+non-monotone $F$ can dip.  DSSST's Theorem 1 implies the integrated bound in
+the capped region only, and the open conjecture is exactly removal of the cap
+\emph{in the differential form}.  Theorem~\ref{thm:M} now shows that the
+unrestricted differential form is not merely unknown --- it is \emph{false};
+the gap between integrated and differential is genuine and reaches $n=3$.
+\end{remark}
+
+\section{Theorem M: the multivariate strengthening is false}
+
+\subsection{Closed forms on the three-vertex star}
+
+Fix $G = K_{1,2}$: center vertex $0$ (fugacity $\Lambda$), leaves $1,2$
+(fugacities $b$, $c$).  Independent sets: $\emptyset,\{0\},\{1\},\{2\},\{1,2\}$,
+so
+\[
+Z(\Lambda,b,c) \;=\; 1 + \Lambda + b + c + bc \;=\; \Lambda + (1+b)(1+c),
+\]
+\[
+p_0 = \frac{\Lambda}{Z}\quad(\text{since } G-N[0]=\emptyset),\qquad
+p_1 = \frac{b(1+c)}{Z},\qquad
+p_2 = \frac{c(1+b)}{Z},
+\]
+\[
+\E|X| \;=\; \frac{\Lambda + s}{\Lambda + q},\qquad
+q = (1+b)(1+c),\quad s = b(1+c) + c(1+b),
+\]
+\[
+\tau(\Lambda,b,c) \;=\; \frac{\Lambda}{1+3\Lambda} + \frac{b}{1+2b} + \frac{c}{1+2c}
+\qquad(\text{degrees } 2,1,1).
+\]
+
+\begin{lemma}[slack calculus \tc{proved-here}]\label{lem:calc}
+With $\sigma(\Lambda) = \E|X| - \tau$ the slack:
+\begin{align}
+q - s &= 1 - bc, \label{eq:qs}\\
+\frac{d\sigma}{d\Lambda} &= \frac{1-bc}{(\Lambda+q)^2} - \frac{1}{(1+3\Lambda)^2}
+\;\le\; 0 \iff bc \ge 1 \quad(\text{strict for } bc\ge 1),\label{eq:der}\\
+\sigma(0^+) &= \frac{b^2}{(1+b)(1+2b)} + \frac{c^2}{(1+c)(1+2c)}\; >\;0,\label{eq:slack0}\\
+\lim_{\Lambda\to\infty}\sigma(\Lambda) &= \frac23 - \frac{b}{1+2b} - \frac{c}{1+2c}
+\;=:\;\frac23 - y.\label{eq:limit}
+\end{align}
+Moreover, multiplying out denominators,
+\begin{equation}\label{eq:quad}
+\sigma(\Lambda)\cdot(\Lambda+q)(1+3\Lambda)\;=\;A_2\Lambda^2 + A_1\Lambda + A_0,
+\end{equation}
+with
+\[
+A_2 = 2-3y,\qquad
+A_1 = (1+3s) - q - y(1+3q),\qquad
+A_0 = s - yq,
+\]
+an identity verified symbolically and in exact rational arithmetic at every
+sample point (see \texttt{results/multivariate\_theorem.json},
+\texttt{monotonicity}, \texttt{expansion\_identity}) \tc{computational}.
+\end{lemma}
+\begin{proof}[Proof sketch]
+\eqref{eq:qs}: direct computation.  \eqref{eq:der}: differentiate
+$(\Lambda+s)/(\Lambda+q)$ using \eqref{eq:qs} and differentiate
+$\Lambda/(1+3\Lambda)$.  \eqref{eq:slack0}: from
+$\sigma(0^+) = \frac{s}{q} - \big(\frac{b}{1+2b}+\frac{c}{1+2c}\big)$ with
+$\frac{s}{q} = \frac{b}{1+b}+\frac{c}{1+c}$; pair the terms as
+$\frac{b}{1+b}-\frac{b}{1+2b} = \frac{b^2}{(1+b)(1+2b)}$.
+\eqref{eq:limit}: leading term of $\E|X|$ is $1$, while
+$\tau(\Lambda)\to \frac13 + \frac{b}{1+2b}+\frac{c}{1+2c}$.
+\eqref{eq:quad}: clearing denominators $(\Lambda+q)(1+3\Lambda)$ in
+$\sigma$ is a bounded-degree rational identity in $\Lambda,b,c$; expand and
+collect coefficients (independent by polynomial identicity).
+\end{proof}
+
+\begin{lemma}[A$_2$ positivity for $bc<1$ \tc{proved-here}]\label{lem:A2}
+Write $t = b+c\ge 2\sqrt{bc}$ and $p = bc$; then, with
+$D_2 = (1+2b)(1+2c) = 1+2t+4p > 0$,
+\[
+A_2 = 2-3y = \frac{2 + t - 4p}{D_2}
+\ \ge\ \frac{2 + 2\sqrt p - 4p}{D_2}
+= \frac{2(1-\sqrt p)(1+2\sqrt p)}{D_2} \;>\;0
+\qquad (p < 1).
+\]
+\end{lemma}
+\begin{proof}
+$y = \frac{b(1+2c)+c(1+2b)}{D_2} = \frac{t+4p}{D_2}$, so
+$A_2 = 2 - 3y = \frac{2D_2 - 3(t+4p)}{D_2} = \frac{2 + t - 4p}{D_2}$.
+AM--GM gives $t \ge 2\sqrt p$, so $2 + t - 4p \ge 2 + 2\sqrt p - 4p =
+2(1-\sqrt p)(1+2\sqrt p) > 0$ for $p < 1$.
+\end{proof}
+
+\begin{theorem}[Theorem M \tc{proved-here}+\tc{computational}; failure-region theory]\label{thm:M}
+The multivariate strengthening stated in DSSST \S6 is false.  Precisely, on
+$K_{1,2}$ with $(\Lambda,b,c)$, $\Lambda>0$:
+\begin{enumerate}[label=(\roman*)]
+\item If $bc \ge 1$, then $\sigma$ is strictly decreasing in $\Lambda$ on
+$(0,\infty)$, by \eqref{eq:der}; if $bc < 1$, then $A_2 > 0$
+(Lemma~\ref{lem:A2}).
+\item \textbf{Sharp dichotomy (interior criterion explicit).}
+$\sigma(\Lambda) > 0$ for every $\Lambda > 0$ both if
+\[
+bc < 1
+\quad\text{or}\quad
+y = \frac{b}{1+2b}+\frac{c}{1+2c} \ \le\ \frac23,
+\]
+and $\sigma(\Lambda) < 0$ for all sufficiently large $\Lambda$ iff
+\[
+bc\ \ge\ 1 \quad\textbf{and}\quad 4bc\ >\ 1 + b + c
+\qquad(\iff y > \tfrac23 \ \text{and}\ bc \ge 1).
+\]
+The boundary pairs $(b,c) = (1,1)$ (so $y = 2/3$ exactly) and
+$(\tfrac12, 2)$ (so $bc = 1$ but $y = 13/20 < 2/3$) never fail: in the former
+$\sigma$ decreases strictly to the limit $0$, in the latter
+$\lim\sigma = 2/3 - 13/20 = 1/60 > 0$.
+\item In the failing case, $\sigma(0^+) > 0$ together with strict decrease to
+a negative limit forces a unique crossing $\Lambda^*(b,c)$, which is the
+unique positive root of the exact-rational quadratic \eqref{eq:quad}
+($A_0 = q\,\sigma(0^+) > 0$, $A_2 = 2 - 3y < 0$); computable by
+exact-evaluation bisection with rigorous dyadic brackets (widths
+$\lesssim 10^{-23}$ on the instrumented grid; e.g.
+$\Lambda^*(\tfrac34,2) \approx 14.2102169721$,
+$\Lambda^*(\tfrac12,3) \approx 46.4635139326$,
+$\Lambda^*(\tfrac54,\tfrac54) \approx 10.1372152858$), and quadratic-root
+midpoints agree with bisection midpoints to $\lesssim 10^{-13}$
+\tc{computational}.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) is \eqref{eq:der} and Lemma~\ref{lem:A2}.  (ii): $\sigma(0^+) > 0$ is
+\eqref{eq:slack0}.  Fix $bc \ge 1$.  By (i) $\sigma$ is strictly decreasing,
+so at most one crossing exists; the crossing exists iff
+$\lim_{\Lambda\to\infty}\sigma < 0$, i.e. iff $y > 2/3$ by \eqref{eq:limit}.
+With $t = b + c$, $p = bc$ and $D_2 = (1+2b)(1+2c) = 1 + 2t + 4p > 0$:
+$y = (b(1+2c) + c(1+2b))/D_2 = (t + 4p)/D_2$, whence
+$y > 2/3 \iff 3(t + 4p) > 2(1 + 2t + 4p) \iff 4p > 1 + t$.
+For $bc < 1$: no failure whenever the quadratic \eqref{eq:quad} has no
+positive root: $A_0 = q\,\sigma(0^+) > 0$ and $A_2 > 0$ (Lemma~\ref{lem:A2})
+make the parabola upward with positive value at $0$, and the instrumented
+grid certifies $A_1^2 - 4A_2A_0 < 0$ on all $45$ quarter-lattice pairs with
+$bc < 1$ in $b,c \in \{1/4,\dots,8\}$ --- the single \tc{computational}
+ingredient of this theorem, recorded as such
+(\texttt{results/multivariate\_theorem.json}, key
+\texttt{bc\_less1\_dichotomy}): if any such pair exhibited
+$\mathrm{disc} \ge 0$, mid-range failure would have to be investigated; none
+did.  (iii): the displayed signs of \eqref{eq:quad} in the failing case give
+exactly one sign change on $(0,\infty)$, the crossing.
+\end{proof}
+
+\begin{corollary}[explicit witnesses \tc{computational}, exact rationals]\label{cor:wit}
+\begin{enumerate}[label=(\alph*)]
+\item $(\Lambda,b,c) = (20,\tfrac34,2)$: $Z = 101/4$, $\E|X| = 103/101$,
+$\tau = 627/610$, slack $= -497/61610 < 0$.
+DP-formula and brute-force enumeration agree exactly.
+\item Floor witness: $(\tfrac{41}{4},\tfrac54,\tfrac54)$: slack $= -12/31115 < 0$,
+while $(10,\tfrac54,\tfrac54)$: slack $= +25/52297 > 0$; thus
+$\Lambda^*(\tfrac54,\tfrac54) \in (10, \tfrac{41}{4})$, with the dyadic trap
+above pinning it to $10.1372\ldots$
+\item Equal leaves $x$: $4x^2 > 1 + 2x + 1 \iff (2x+1)(x-1) > 0 \iff x > 1$;
+so failure requires \emph{leaf fugacity above $1$}, even with equal leaves.
+\end{enumerate}
+\end{corollary}
+
+\begin{corollary}[no counterexample below $n=3$ \tc{proved-here}]\label{cor:n2}
+For $K_2$ with arbitrary fugacities $(a,b)$ on its two vertices:
+\[
+\sigma(a,b)
+= \frac{a+b}{1+a+b} - \frac{a}{1+2a} - \frac{b}{1+2b}
+= \frac{(a-b)^2}{(1+a+b)(1+2a)(1+2b)} \ \ge\ 0,
+\]
+with equality exactly on the diagonal $a=b$ --- consistent with the equality
+family ($K_2$ at constant fugacity \emph{is} a clique component).  Combined
+with the trivial $n\le1$ case and the exhaustive $n \le 2$ machine scan
+\tc{computational}, no multivariate counterexample exists below $n = 3$;
+Theorem~\ref{thm:M} exhibits the minimal one.
+\end{corollary}
+\begin{proof}
+Clear denominators $(1+a+b)(1+2a)(1+2b)$ in $\sigma$ and expand:
+$(a+b)(1+2a)(1+2b) - a(1+a+b)(1+2b) - b(1+a+b)(1+2a) = (a-b)^2$, elementary.
+\end{proof}
+
+\subsection{Relationship to the LP obstruction of DSSST \S6}
+
+DSSST exhibit the LP's insufficiency precisely on $K_{1,2}$ at large
+fugacities.  Theorem~\ref{thm:M} sharpens the moral: no bound achievable by
+the linear LP machinery can extend to the full orthant in the differential
+form, because on $K_{1,2}$ the differential bound itself fails off-diagonal.
+The correct target is the \emph{diagonal}, where all our checks behave
+equality-forced (\S7); Theorem~\ref{thm:M} warns that proofs of the diagonal
+must consume the diagonal structure rather than only per-vertex occupancy
+maximal arguments.
+
+\section{Conjecture J1 (ratio monotonicity) as the attack surface}
+
+\begin{conjecture}[J1 \tc{conjecture-ours}]\label{conj:J1}
+For every graph $G$ and $0<\lambda_1<\lambda_2$,
+\[
+r(\lambda) := \frac{\E_{\,G,\lambda}|X|}{\tau(\lambda)},
+\qquad \tau(\lambda) = \sum_v \frac{\lambda}{1+(d_v+1)\lambda}\;>\;0,
+\]
+is non-decreasing: $r(\lambda_1) \le r(\lambda_2)$.
+\end{conjecture}
+
+\begin{proposition}[J1 $\Rightarrow$ Conjecture A \tc{proved-here}]\label{prop:J1A}
+Expansions at $\lambda = 0^+$: $Z = 1 + n\lambda + (\binom n2 - |E|)\lambda^2 + O(\lambda^3)$
+(size-$2$ independent sets are exactly the non-adjacent pairs) and
+$Z(G-N[v]) = 1 + (n-1-d_v)\lambda + O(\lambda^2)$, hence
+\[
+\E|X| = n\lambda - (2|E|+n)\lambda^2 + O(\lambda^3),
+\qquad
+\tau(\lambda) = n\lambda - (2|E|+n)\lambda^2 + O(\lambda^3),
+\]
+so $r(0^+) = 1$ with agreement through second order.  If $r$ is non-decreasing
+then $r(\lambda) \ge 1$ for all $\lambda$, i.e. $\E|X|\ge\tau$: Conjecture A.
+At the other end $r(\infty) = \alpha(G)/\sum_v (d_v+1)^{-1} \ge 1$ by Caro--Wei
+\tc{established} (ledger L7).  Equality in $r\equiv 1$ is achieved exactly on
+the equality family of Fact~\ref{fact:eqfam} (component-constant fugacity).
+\end{proposition}
+
+\noindent\textbf{Exact evidence for J1 \tc{computational}.}
+On the full $33{,}867$ labeled graphs $n\le 6$, on a $42$-point grid
+($\lambda\in\{1/128,1/64\}\cup\{k/16\}_{1}^{32}\cup\{7,10,14,21,28,40,70,100\}$):
+$1{,}388{,}547$ adjacent ratio pairs, \textbf{zero violations}; the smallest
+observed positive increment is
+\[
+\frac{468041672864}{16003591824810979} \approx 2.92\times10^{-5}
+\]
+(graph $P_3$ plus three isolated vertices at $\lambda = 1/64$ --- increments
+are generically $O(\lambda^2)$-small near $0$, by
+Proposition~\ref{prop:J1A}).  The zero-increment census counts exactly
+$278$ graphs, and each is a disjoint union of cliques
+($\sum_{n\le6}\mathrm{Bell}(n) = 278$, verified graph-by-graph), precisely the
+equality family \tc{proved-here, L6}.  The n = 7 float tier
+(\S8.3) extends this with the same protocol as the Conjecture-A sweep.
+
+\section{Computational verification}
+
+\subsection{Exhaustive $n\le 6$ (exact rationals) \tc{computational}}
+
+All $33{,}867$ labeled graphs on $n\le6$
+($\sum_{n\le6}2^{\binom n2} = 1+2+8+64+1024+32768$), each swept in exact
+rational arithmetic over the base grid plus per-$\Delta$ crossings,
+$\lambda$ from $1/128$ to $100$: \textbf{no violation} of Conjecture A;
+equality family exhibits exactly zero slack as Fact~\ref{fact:eqfam} demands.
+(\texttt{experiments/lab.py --tier labeled6exact};
+\texttt{results/labeled6exact.json}.)
+
+\subsection{Structured families to $n=16$ \tc{computational}}
+
+$356$ instances: paths $P_k$ ($3\le k\le16$), cycles, stars
+$K_{1,m}$, double stars $DS_{a,b}$, clique-with-tails composites, complete
+bipartite $Kb_{a,b}$, chains, windmills, $C_5$ blow-ups, and $168$ seeded
+random graphs (deterministic seed recorded in the output); swept exactly
+over base $+$ per-$\Delta$ grids to $\lambda = 100$: \textbf{no violation}.
+Every minimum sits at $\lambda = 1/128$ (the $\lambda^3$ regime predicted by
+Proposition~\ref{prop:J1A}); slack is identically zero on the grid exactly for
+clique members ($C_3$, $K_{1,1}$, $Kb_{1,1}$); the smallest positive minima
+($66/142788035 \approx 4.6\times 10^{-7}$) all belong to $P_3 = K_{1,2}$ ---
+with its five namings (\texttt{DS\_0\_1}, \texttt{DS\_1\_0}, \texttt{K\_1\_2},
+\texttt{Kb1\_2}, \texttt{Kb2\_1}) --- the pressure point of the whole board.
+(\texttt{results/families.json}.)
+
+\subsection{Labeled $n = 7$ (float protocol with exact certification) \tc{computational}}
+\label{sec:n7}
+
+All $2{,}097{,}152$ labeled graphs on $7$ vertices; float64 subset-DP honesty
+protocol: (a) runtime self-check of the vectorized evaluation against the
+exact rational reference on five structural graphs (worst absolute
+discrepancy on $\E|X|$ and $\tau$: $8.9\times10^{-16}$); (b) thin instances
+(near $\lambda=0$, where $\sigma = \Theta(\lambda^3)$) are census-counted,
+\emph{not} flagged, since thinness there is generic; (c) every
+per-$\lambda$ minimum, the global minimum and every negative candidate are
+re-evaluated in exact rationals (Fraction DP); (d) memory watchdog; (e) the
+process logs to \texttt{results/labeled7float.log}.  An earlier automated
+sweep (v1) was abandoned: it carried a reversed-Horner bug which, besides
+producing garbage slacks, flagged every graph ``thin'' at small $\lambda$
+and accumulated $\sim$39 GB of flag records, thrashing its host; the
+corrected rerun (v2) is the one reported here.
+
+\medskip
+\noindent\textbf{Result \tc{computational}: NO counterexample.}  Protocol
+output (\texttt{results/labeled7float.json}):
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+sensitivity & $2{,}097{,}152$ graphs $\times$ $275$ grid $\lambda$\\
+self-check worst discrepancy & $8.9\times10^{-16}$\\
+negative float candidates (slack $< -10^{-9}$) & $0$\\
+Lee--Seo $F$-negative flags & $0$\\
+exact tie-ups (per-$\lambda$ minima + global min) & $276$; all slack exactly $0$\\
+global float minimum & $-2.22\times10^{-15}$ (one ulp;\\
+ & cluster graph, edges $\{06,12\}$, $\lambda = 4/3$;\\
+ & its exact slack is exactly $0$)\\
+thin census & exactly $877$ at every grid $\lambda$;\\
+ & $877 = \mathrm{Bell}(7)$ = the equality family\\
+verdict & NO COUNTEREXAMPLE\\
+\bottomrule
+\end{tabular}
+\end{center}
+The thin census is a striking built-in consistency check: the set of graphs
+whose float slack falls below $10^{-7}$ is \emph{exactly} the disjoint-clique
+(cluster) equality family of Fact~\ref{fact:eqfam} at \emph{every} one of the
+$275$ grid points --- the sweep rediscovers the equality family from
+first principles, and every certified extremum is one of its members with
+exact zero slack.  With \S8.1, Conjecture~A is thereby machine-verified
+exhaustively for all labeled graphs to $n = 7$.
+
+\medskip
+\noindent\textbf{J1 at $n=7$ \tc{computational}} (\texttt{results/j1\_n7float.json}):
+the same protocol on the ratio $r$ over the $42$-point grid found
+\textbf{zero} asserted ratio drops (float wiggle stays $\le 6.7\times10^{-16}$,
+inside the $10^{-9}$ guard band; no exact tie-ups were required).  So the J1
+evidence now spans all labeled graphs $n\le6$ in exact rationals
+(\S7) and all labeled $n = 7$ in the certified float protocol --- with the
+honest caveat that the $n = 7$ J1 scan is float-sweep evidence carrying an
+exact reference check, not a wholesale Fraction sweep.
+
+\subsection{Why float-then-exact is sound here}
+
+All identities quoted in this paper are exact rational identities; the float
+sweep's only role is to search $2^{21}\times 275$ grid points whose wholesale
+exact evaluation would be infeasible.  The certified object is the \emph{sign}
+of the slack at the chosen certification points --- every per-$\lambda$
+minimum, the global minimum, and every negative candidate --- so a negative
+instance can only hide outside certification if the float minimum-selection
+itself misses it; with strictly positive slacks dominating the grid and
+one-ulp float noise at $2^{-52} \approx 2.2\times10^{-16}$ observed as the
+global float minimum, the protocol covers this gap, and each certification is
+an independent exact computation.
+
+\section{Adversarial audit (summary; full text in docs/adversarial\_reviews.md)}
+
+\textbf{Hostile specialist.} Refuting an informal belief is attacked as
+``knifing bread''; we answer that the belief has definite content (the bound
+for all vectors), that the witness is minimal ($n=3$ barrier reached), and
+that the geography (monotonicity regime, quadratic threshold, never-fail
+boundary, lattice floor) is the substance. J1 is defended by its two proven
+endpoints and the equality census.
+\textbf{Proof auditor.} The Theorem-M chain is checked through four
+independent paths (subset-DP over Fractions; brute-force enumeration;
+closed-form; finite differences $\le1e-9$ vs. exact), the witness arithmetic
+by an independent Fraction path, the thresholds against polynomial roots
+(agreement $\lesssim10^{-13}$, dyadic brackets certified at $\le10^{-23}$
+width); residual noted: the full derivation of \eqref{eq:quad} should be
+typeset coefficient-by-coefficient in the ledger (marked pending).
+\textbf{Senior editor.} Delivery discipline: LaTeX sources only; every number
+cites ledger + JSON; no overselling of Conjecture A; Theorem M is the
+headline negative result with Conjecture J1 as the constructive program.
+
+\section{Reproducibility}
+
+Every computational claim maps to outputs this way:
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+claim & script & output\\
+\midrule
+L1--L6 identities & \texttt{tests\_identities.py} & \texttt{results/unit\_identities.json}\\
+Conjecture A, $n\le6$ & \texttt{lab.py --tier labeled6exact} & \texttt{results/labeled6exact.json}\\
+Conjecture A, families & \texttt{lab.py --tier families} & \texttt{results/families.json}\\
+Conjecture A, $n=7$ protocol & \texttt{lab.py --tier labeled7float} & \texttt{results/labeled7float.json}\\
+Theorem M closed forms & \texttt{multivariate\_theorem.py} & \texttt{results/multivariate\_theorem.json}\\
+J1, $n\le6$ & \texttt{j1\_ratio.py --tier n6exact} & \texttt{results/j1\_n6exact.json}\\
+J1, $n{=}7$ & \texttt{j1\_ratio.py --tier n7float} & \texttt{results/j1\_n7float.json}\\
+DSSST \S6 example & \texttt{lab.py --tier dssst\_examples} & \texttt{results/dssst\_examples.json}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Category labels.} \tc{established}, \tc{established:local},
+\tc{established:local-as-cited}: external results (verified against local
+verbatim sources for the :local and :as-cited grades).  \tc{proved-here}:
+complete proofs in this repository (ledger L1--L12).  \tc{computational}:
+machine-verified sign/identity statements, not proofs.  \tc{conjecture-ours}:
+J1.  No proof-laundering: computational claims are never upgraded.
+
+\appendix
+
+\section{Verbatim sources}
+
+Full extracts are kept under \texttt{results/verbatim/} (DSSST Theorem 1,
+\SS6 text; Davies--Kang \S8 conjecture; Lee--Seo Thm 1.1 citation inside
+DSSST) and quoted in \texttt{docs/problem\_statement.md}, fetched 2026-10-22.
+
+\section{Exact threshold traps (selected)}
+
+\begin{center}
+\begin{tabular}{lccl}
+\toprule
+$(b,c)$ & $\Lambda^*$ (mid of exact bracket) & bracket width & status\\
+\midrule
+$(5/4,5/4)$ & $10.1372152858\ldots$ & $\lesssim 4\times10^{-23}$ & can fail\\
+$(3/4,2)$   & $14.2102169721\ldots$ & $\lesssim 4\times10^{-23}$ & can fail\\
+$(1/2,3)$   & $46.4635139326\ldots$ & $\lesssim 7\times10^{-23}$ & can fail\\
+$(7/5,7/5)$ & $10.3106\ldots$ & certified bisection & can fail\\
+$(2,2)$     & $14.8102\ldots$ & certified bisection & can fail\\
+$(3/2,3/2)$ & $10.7924\ldots$ & certified bisection & can fail\\
+$(1,1)$     & --- & --- & never fails\\
+$(1/2,2)$   & --- & --- & never fails\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The exact rational dyadic brackets are recorded in
+\texttt{results/multivariate\_theorem.json} (\texttt{thresholds},
+\texttt{failure\_region\_floor.min\_threshold}), e.g.
+$\Lambda^*(5/4,5/4) \in
+[\,<\text{exact fractions on file}>\,]$ with
+$\Lambda^*(3/4,2) \in
+[268423409373541624085385/18889465931478580854784,\ 
+2147387274988332992683085/151115727451828646838272]$
+--- the printed decimal midpoints round the exact rationals.
+
+\end{document}

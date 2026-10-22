@@ -19,6 +19,7 @@ be updated as work proceeds; unfilled entries are explicit.
 | L10 | All 33,867 labeled graphs on n ≤ 6 satisfy Conjecture A exactly, on a dense rational grid (machine-verified) | `[computational]` | — |
 | L11 | Ratio-monotonicity (J1): r(λ) = E/τ non-decreasing ⟹ Conjecture A; verified exactly on all labeled n ≤ 6 | `[conjecture-ours]` + `[computational]` | L7 (for the λ→∞ end) |
 | L12 | 356 structured family instances to n = 16 satisfy Conjecture A exactly (dense rational grids) | `[computational]` | — |
+| L13 | All 2,097,152 labeled graphs on n = 7 satisfy Conjecture A (float sweep over 275 grid λ, exact certification of every per-λ minimum, global minimum, and every negative candidate) | `[computational]` | — |
 
 ## Text
 
@@ -126,10 +127,14 @@ DP over subsets (`E_multi_slack`) and brute-force enumeration of all
 2³ configurations (`brute_star`), both in `experiments/`. Cross-checks:
 results/multivariate.json (scan tiers) and results/multivariate_theorem.json.
 
-**Sharpness of the graph-size barrier:** for K₂ with (a, b) the limit slack is
-1 − 1/2 − [a/(1+2a) + b/(1+2b)] = 1/2 − σ ≥ 0 always since a/(1+2a) < 1/2
-(a finite); and the exhaustive n = 2 scan found no failure. So no counterexample
-exists below n = 3, and the n = 3 witness shows the barrier exactly K_{1,2}.
+**Sharpness of the graph-size barrier:** for K₂ with arbitrary fugacities
+(a, b) on its two vertices, direct algebra gives the exact identity
+  σ(a,b) = (a+b)/(1+a+b) − a/(1+2a) − b/(1+2b)
+         = (a−b)²/((1+a+b)(1+2a)(1+2b)) ≥ 0,
+with equality exactly on the diagonal a = b (verified symbolically on six
+sample pairs and consistent with L6: K₂ at constant fugacity is a clique
+component).  So no multivariate counterexample exists below n = 3, and the
+n = 3 witness shows the barrier exactly K_{1,2}.
 
 **Heterogeneity anatomy (corrects an earlier draft of this entry; the earlier
 text claimed that equal leaf fugacities never fail — that was wrong).** Setting
@@ -228,7 +233,18 @@ graphs, matchings included since K₂ is a clique), and each has E = τ
 identically `[proved-here, L6]`. So r is EXPECTED strictly increasing exactly
 off the equality family: no near-violations anywhere else.
 Script: `experiments/j1_ratio.py --tier n6exact`; output:
-`results/j1_n6exact.json`. (n = 7 float tier analogous, pending.)
+`results/j1_n6exact.json`.
+
+**n = 7 extension** `[computational]`: all 2,097,152 labeled graphs on 7
+vertices, saturable float64 subset-DP (same corrected protocol as L13;
+runtime self-check of r against the exact reference, worst 2.2e−16) over the
+42-point grid: adjacent-pair ratio tracking found ZERO asserted drops
+(float wiggle stays ≤ 6.7e−16, inside the 1e−9 tolerance, so nothing required
+exact tie-ups and none was needed). Output: `results/j1_n7float.json`.
+So J1 evidence now spans: all labeled graphs n ≤ 6 EXACT with zero violations
+(above) and all labeled n = 7 in the certified float protocol.
+Caveat kept honest: the n = 7 J1 scan is float-sweep evidence with an exact
+reference check on structural probes, not an exhaustive Fraction sweep.
 
 ### L12. Structured families to n = 16, exact rationals `[computational]`
 356 structured instances each swept in exact rational arithmetic over the base
@@ -255,3 +271,44 @@ Machine evidence: `results/families.json`; script
 `experiments/lab.py --tier families`. Together with L10 (exhaustive n ≤ 6)
 and L9 (P₃ dichotomy) this is the strongest E ≥ τ evidence short of the full
 labeled n = 7 sweep.
+
+### L13. Labeled n = 7 exhaustive sweep: float protocol with exact certification `[computational]`
+All 2,097,152 labeled graphs on n = 7 over a 275-point λ grid (base grid
+k/64, k/4, integers 7–100, 1/128, plus per-Δ crossings k/(8Δ) for Δ = 2..6).
+Protocol (v2, after the v1 defects documented below): float64 subset-DP with
+DESCENDING Horner; runtime self-check of the vectorized E and τ against the
+exact rational reference on five structural graphs (worst discrepancy
+8.9e−16); thin instances census-counted per λ (not stored) because near 0 the
+slack is Θ(λ³) and thinness is generic; exact Fraction tie-ups for (i) every
+per-λ minimum (275), (ii) the global minimum, (iii) every negative candidate
+(float slack < −1e-9); memory watchdog aborting at 6 GB; full log in
+results/labeled7float.log.
+
+**Result: NO counterexample.** Verdict string: "NO COUNTEREXAMPLE (float
+sweep; every per-lambda minimum and every negative candidate verified
+exactly)". All 276 exact tie-ups have slack exactly 0; negative candidates: 0
+(per-instance float slack never went below −2.22e−15 = one ulp of float64);
+Lee–Seo F-negative flags: 0 (no certified Fval fell below −1e-9).
+
+Built-in consistency checks (strong):
+  * The thin census equals exactly 877 at EVERY one of the 275 grid λ —
+    877 = Bell(7) = the exact number of disjoint-clique-union (cluster) graphs
+    on 7 vertices, i.e. precisely the L6 equality family, whose slack is
+    exactly 0 for every λ. The sweep rediscovers the equality family from
+    first principles at every λ.
+  * The float global minimum, −2.22e−15 (one ulp), sits on edge mask 96
+    (edges (0,6) and (1,2): two disjoint K₂'s + isolated vertices) at λ = 4/3 —
+    an equality-family member whose exact slack is 0 (tie-up certified).
+  * Runtime self-check green (worst |E_float − E_exact| = 8.88e−16).
+
+v1 defects (disclosed, superseded): reversed Horner (Σ c_k λ^{7−k} instead of
+Σ c_k λ^k), which both produced garbage slacks (float "global min" −1.2 as a
+pure artifact) and, through the thin-flood, grew a ~250M-entry flag list
+(≈39 GB) that thrashed its 16 GB host to 2% CPU. v2 fixes both, adds the
+self-check/watchdog, and is the basis of everything quoted here.
+
+Script: `experiments/lab.py --tier labeled7float`; output:
+`results/labeled7float.json` (+ `results/labeled7float.log`).
+Status: with L10 (n ≤ 6, exact) and L13, Conjecture A is machine-verified
+exhaustively for all labeled graphs to n = 7 and on structured families to
+n = 16; the conjecture itself remains open beyond.

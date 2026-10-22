@@ -1,0 +1,17 @@
+{
+ "graphs": 2097152,
+ "lambda_count": 42,
+ "selfcheck": {
+  "ok": true,
+  "worst_abs_err": 2.220446049250313e-16
+ },
+ "float_drop_instances": 0,
+ "violations_capped_at": 5000,
+ "violations_stored": 0,
+ "max_tiny_drop_within_tolerance": 6.661338147750939e-16,
+ "exact_tieups": 0,
+ "exact_violations": 0,
+ "sample_tieups": [],
+ "runtime_sec": 92.74386978149414,
+ "verdict": "NO exact J1 violation on all labeled n=7 (float sweep + exact tie-ups)"
+}
